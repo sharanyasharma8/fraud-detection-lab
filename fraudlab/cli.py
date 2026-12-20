@@ -30,7 +30,7 @@ def run(seed, eval_seed, db_path, report_path, user_count=500):
     connection = connect(db_path)
     try:
         load_data(connection, data)
-        write_case_studies(connection, report_path)
+        write_case_studies(connection, report_path, eval_seed)
     finally:
         connection.close()
 

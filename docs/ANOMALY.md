@@ -10,7 +10,7 @@ The optional anomaly experiment compares an Isolation Forest with the existing r
 - The model uses behavioural, transaction, device, payee, referral, reversal and account-network features.
 - Transaction IDs, user IDs and fraud labels are not model inputs.
 - Evaluation labels are read only after scores are produced.
-- Both methods are compared at a fixed capacity of 50 alerts.
+- Both methods are capped at the same review capacity of 50 alerts by default. The rule queue can contain fewer alerts if fewer transactions cross its policy thresholds.
 
 The model uses 150 trees, a 2% contamination setting and a fixed random seed. The contamination value is a model setting, not a claimed fraud prevalence.
 
@@ -19,7 +19,7 @@ Run it with:
     python -m pip install -e ".[ml]"
     python -m fraudlab.cli anomaly --seed 19
 
-The command prints the chronological split, training and test counts, and top-50 metrics for the model and rules.
+The command prints the requested and actual training fractions, cutoff timestamp, training and test counts, and top-50 metrics for the model and rules. Input checks reject duplicate transaction or label IDs, unknown label references, non-finite model features and event bundles that contain evaluation labels.
 
 ## Results
 

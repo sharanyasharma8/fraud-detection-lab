@@ -45,7 +45,7 @@ Run the unsupervised anomaly baseline:
     python -m pip install -e ".[ml]"
     python -m fraudlab.cli anomaly --seed 19
 
-The anomaly baseline trains on the first 40% of transactions by time and evaluates on the later transactions. It fits without fraud labels and compares its top 50 alerts with the rule-based queue. See docs/ANOMALY.md for the measured comparison and its limitations.
+The anomaly baseline chooses a timestamp cutoff near the first 40% of transactions and evaluates on later transactions. Events sharing the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower. The model is fitted without fraud labels and its top 50 alerts are compared with the rule-based queue. See docs/ANOMALY.md for the measured comparison and its limitations.
 
 Run the tests:
 

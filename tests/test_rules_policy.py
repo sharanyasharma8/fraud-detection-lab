@@ -18,7 +18,9 @@ def base_features():
         "pass_through_ratio": 0,
         "reversal_ratio": 0,
         "referrals_24h": 0,
+        "referral_cluster_24h": 0,
         "referred_shares_device_with_referrer": False,
+        "rewarded_payment_reversed": False,
     }
 
 
@@ -35,6 +37,8 @@ def base_features():
     ({"reversal_ratio": 0.4}, "REVERSAL_RATIO"),
     ({"referrals_24h": 5}, "REFERRAL_CLUSTER"),
     ({"referred_shares_device_with_referrer": True}, "REFERRAL_CLUSTER"),
+    ({"referral_cluster_24h": 5}, "REFERRAL_CLUSTER"),
+    ({"rewarded_payment_reversed": True}, "REWARDED_REVERSAL"),
 ])
 def test_rule_fires(updates, reason):
     features = base_features()
@@ -54,6 +58,8 @@ def test_rule_fires(updates, reason):
     ({"pass_through_ratio": 0.699}, "PASS_THROUGH"),
     ({"reversal_ratio": 0.399}, "REVERSAL_RATIO"),
     ({"referrals_24h": 4}, "REFERRAL_CLUSTER"),
+    ({"referral_cluster_24h": 4}, "REFERRAL_CLUSTER"),
+    ({"rewarded_payment_reversed": False}, "REWARDED_REVERSAL"),
 ])
 def test_rule_stays_silent_below_threshold(updates, reason):
     features = base_features()

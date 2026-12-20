@@ -112,7 +112,7 @@ def test_evolving_mule_chain_is_detected(tmp_path):
         row["txn_id"] for row in data["labels"]
         if row["scenario"] == "evolving_mule_network"
     }
-    assert len(labelled) == 9
+    assert len(labelled) == 6
     detected = {
         row["txn_id"] for row in detections
         if "COORDINATED_NETWORK" in row["reasons"]

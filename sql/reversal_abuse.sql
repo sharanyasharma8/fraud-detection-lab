@@ -36,7 +36,7 @@ payment_stats AS (
     FROM payments p
     LEFT JOIN reversed r ON r.txn_id = p.txn_id
     GROUP BY p.user_id
-),
+)
 SELECT
     s.user_id,
     s.payment_count,

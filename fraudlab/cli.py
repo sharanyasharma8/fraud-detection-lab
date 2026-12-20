@@ -10,10 +10,10 @@ from fraudlab.report import write_case_studies
 from fraudlab.rules import score_transaction
 
 
-def run(seed, eval_seed, db_path, report_path):
+def run(seed, eval_seed, db_path, report_path, user_count=500):
     if seed == eval_seed:
         raise ValueError("Development and evaluation seeds must be different")
-    development = make_dataset(seed)
+    development = make_dataset(seed, user_count)
     development_features = build_features(development)
     development_detections = [
         apply_policy(score_transaction(row)) for row in development_features
@@ -22,7 +22,7 @@ def run(seed, eval_seed, db_path, report_path):
         development["transactions"], development_detections, development["labels"]
     )
 
-    data = make_dataset(eval_seed)
+    data = make_dataset(eval_seed, user_count)
     features = build_features(data)
     detections = [apply_policy(score_transaction(row)) for row in features]
     metrics = evaluate(data["transactions"], detections, data["labels"])
@@ -51,12 +51,13 @@ def main():
     run_parser = commands.add_parser("run", help="Generate data, detect and evaluate")
     run_parser.add_argument("--seed", type=int, default=7)
     run_parser.add_argument("--eval-seed", type=int, default=19)
+    run_parser.add_argument("--users", type=int, default=500)
     run_parser.add_argument("--db", default="data/fraud.db")
     run_parser.add_argument("--report", default="docs/case_studies.md")
     args = parser.parse_args()
 
     if args.command == "run":
-        run(args.seed, args.eval_seed, args.db, args.report)
+        run(args.seed, args.eval_seed, args.db, args.report, args.users)
 
 
 if __name__ == "__main__":

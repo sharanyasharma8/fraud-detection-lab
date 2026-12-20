@@ -16,7 +16,7 @@ Each input row is a dictionary with an `event_type` or `type`, a user identifier
 | `bill_payment`, `bill_pay` | `card_bill` by default | `bill_pay` |
 | `refund`, `reversal` | Original product when present, otherwise `payments` | `reversal` |
 
-Product values may be supplied explicitly as `payments`, `upi`, `card_bill` or `rewards`. Payment and capture rows use `transaction_id`, `txn_id` or `id` as the stable transaction identifier. Refund and reversal rows use their own `event_id`, `refund_id`, `reversal_id`, `txn_id` or `id`, plus an explicit original payment reference in `original_txn_id`, `ref_txn_id`, `original_transaction_id` or `payment_id`.
+Product values may be supplied explicitly as `payments`, `upi`, `card_bill` or `rewards`. Payment and capture rows use `transaction_id`, `txn_id` or `id` as the stable transaction identifier. Use `id` only when the source defines it as the underlying transaction ID, not as a unique lifecycle-event ID. Refund and reversal rows use their own `event_id`, `refund_id`, `reversal_id`, `txn_id` or `id`, plus an explicit original payment reference in `original_txn_id`, `ref_txn_id`, `original_transaction_id` or `payment_id`.
 
 Required common fields are:
 

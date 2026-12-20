@@ -7,12 +7,14 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 ## What it includes
 
 - Seeded synthetic activity for 500 baseline users plus 39 injected mule and referral accounts across 30 days.
-- Five simulated fraud patterns: account takeover, mule networks, reversal abuse, referral farming and new-payee bursts.
+- Five baseline fraud patterns: account takeover, mule networks, reversal abuse, referral farming and new-payee bursts.
+- An optional evolving mule-ring scenario where devices and payees rotate across accounts.
+- A recent account graph linking shared devices, payees, referrals and account-to-account transfers. The coordinated-network rule requires at least four accounts, three distinct transfer links and a pass-through ratio from 0.25 to below 0.7 in the 30-minute window.
 - Legitimate edge cases such as shared family devices, password resets, second devices, large purchases and normal bulk payments.
-- Point-in-time behavioural features.
+- Point-in-time behavioural features and a 30-minute account relationship graph.
 - Explainable risk scores with reason codes.
 - Allow, review, hold and block decisions with simulated controls.
-- Five SQL investigations and generated case studies.
+- Six SQL investigations and generated case studies.
 - Evaluation on a separate seed, including precision, recall, false-positive rate, scenario recall and customer friction.
 
 ## Run it
@@ -31,7 +33,11 @@ To generate a larger dataset:
 
     python -m fraudlab.cli run --seed 7 --eval-seed 19 --users 1500
 
-The command creates a SQLite database at data/fraud.db, writes query-backed case studies to docs/case_studies.md and prints development and held-out evaluation metrics as JSON. The default is 500 baseline users; --users increases the synthetic population and must be at least 238.
+To test the evolving mule-ring scenario:
+
+    python -m fraudlab.cli run --seed 7 --eval-seed 19 --evolving-mules --db data/fraud-evolving.db --report docs/case_studies-evolving.md
+
+The command creates a SQLite database at data/fraud.db, writes query-backed case studies to docs/case_studies.md and prints development and held-out evaluation metrics as JSON. Use separate --db and --report paths for optional runs so they do not replace the baseline artifacts. The optional evolving-mule run tests whether a 30-minute account graph detects linked transfer chains that use different devices and payees. The default is 500 baseline users; --users increases the synthetic population and must be at least 238.
 
 Run the tests:
 
@@ -85,8 +91,9 @@ All timestamps are Unix seconds. A transaction represents an outgoing activity b
 3. Reversal abuse: repeated reversals and rewards linked to those payments.
 4. Referral farming: referral clusters with shared devices.
 5. New-payee burst: repeated transfers to a recently added payee.
+6. Evolving mule ring: multi-account transfer chains with rotating devices and payees.
 
-Every query includes a hypothesis and a legitimate alternative explanation. Query results are used to generate docs/case_studies.md.
+Every query includes a hypothesis and a legitimate alternative explanation. Query results are used to generate docs/case_studies.md for the baseline run and docs/case_studies-evolving.md for the optional evolving-mule run.
 
 ## Evaluation
 
@@ -103,7 +110,7 @@ This lab uses synthetic activity and deliberately injected scenarios. The genera
 
 Use a development seed to inspect rules and a different held-out seed for reported metrics. Do not use evaluation labels as model features or detection conditions.
 
-The mule investigation detects activity from the receiving mule accounts. Victim-side detection is out of scope in this MVP. Product and event schemas are illustrative; no live payment system is connected.
+The initial mule investigation detects activity from the receiving mule accounts. The optional evolving-mule scenario tests account-network detection across a short transfer chain. Victim-side detection is out of scope. Product and event schemas are illustrative; no live payment system is connected.
 
 ## PayLedger adapter
 
@@ -118,6 +125,7 @@ fraudlab/adapters.py contains a mapping template for payment, capture, refund an
       db.py
       evaluate.py
       features.py
+      network.py
       generator.py
       policy.py
       report.py

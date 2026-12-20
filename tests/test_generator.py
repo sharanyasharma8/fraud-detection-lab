@@ -50,3 +50,28 @@ def test_small_population_is_rejected():
 
     with pytest.raises(ValueError, match="at least 238"):
         make_dataset(19, user_count=237)
+
+
+
+def test_evolving_mule_scenario_is_optional_and_labelled():
+    data = make_dataset(19, evolving_mules=True)
+    scenarios = {row["scenario"] for row in data["labels"]}
+    assert "evolving_mule_network" in scenarios
+
+    rows = [
+        row for row in data["transactions"]
+        if row["txn_id"] in {
+            label["txn_id"] for label in data["labels"]
+            if label["scenario"] == "evolving_mule_network"
+        }
+    ]
+    assert len(rows) == 6
+    assert len({row["device_id"] for row in rows}) == 6
+    assert len({row["payee_key"] for row in rows}) == 6
+
+
+def test_base_dataset_does_not_include_evolving_mules():
+    data = make_dataset(19)
+    assert "evolving_mule_network" not in {
+        row["scenario"] for row in data["labels"]
+    }

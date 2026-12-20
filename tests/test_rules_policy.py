@@ -21,6 +21,8 @@ def base_features():
         "referral_cluster_24h": 0,
         "referred_shares_device_with_referrer": False,
         "rewarded_payment_reversed": False,
+        "network_component_size": 1,
+        "network_transfer_links_30m": 0,
     }
 
 
@@ -39,6 +41,7 @@ def base_features():
     ({"referred_shares_device_with_referrer": True}, "REFERRAL_CLUSTER"),
     ({"referral_cluster_24h": 5}, "REFERRAL_CLUSTER"),
     ({"rewarded_payment_reversed": True}, "REWARDED_REVERSAL"),
+    ({"network_component_size": 4, "network_transfer_links_30m": 3, "pass_through_ratio": 0.55}, "COORDINATED_NETWORK"),
 ])
 def test_rule_fires(updates, reason):
     features = base_features()
@@ -60,6 +63,8 @@ def test_rule_fires(updates, reason):
     ({"referrals_24h": 4}, "REFERRAL_CLUSTER"),
     ({"referral_cluster_24h": 4}, "REFERRAL_CLUSTER"),
     ({"rewarded_payment_reversed": False}, "REWARDED_REVERSAL"),
+    ({"network_component_size": 4, "network_transfer_links_30m": 3, "pass_through_ratio": 0.249}, "COORDINATED_NETWORK"),
+    ({"network_component_size": 4, "network_transfer_links_30m": 3, "pass_through_ratio": 0.7}, "COORDINATED_NETWORK"),
 ])
 def test_rule_stays_silent_below_threshold(updates, reason):
     features = base_features()

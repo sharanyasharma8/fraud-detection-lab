@@ -36,7 +36,7 @@
 - SQL investigations and the rule engine do not read evaluation labels.
 - Features are computed in transaction-time order using earlier events only.
 - The account graph uses relationships from the prior 30 minutes; same-timestamp and future events are excluded.
-- The coordinated-network rule requires a component of at least three accounts and at least two recent account-to-account transfers.
+- The coordinated-network rule requires a component of at least four accounts and at least three recent account-to-account transfers.
 - The account graph uses relationships from the prior 30 minutes; same-timestamp and future events are excluded.
 - The coordinated-network rule requires a component of at least three accounts and at least two recent account-to-account transfers.
 - A fixed seed reproduces the same users, events and labels.

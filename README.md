@@ -6,7 +6,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 
 ## What it includes
 
-- Seeded synthetic activity for 500 users across 30 days.
+- Seeded synthetic activity for 500 baseline users plus 39 injected mule and referral accounts across 30 days.
 - Five simulated fraud patterns: account takeover, mule networks, reversal abuse, referral farming and new-payee bursts.
 - Legitimate edge cases such as shared family devices, password resets, second devices, large purchases and normal bulk payments.
 - Point-in-time behavioural features.
@@ -91,7 +91,7 @@ The evaluator reports results at two decision levels:
 - Flagged: review, hold or block.
 - Actioned: hold or block.
 
-It also reports precision among the top 50 alerts, recall by scenario, value held or blocked, and the number of legitimate users who receive friction.
+It also reports precision among the top 50 alerts, recall by scenario, value held or blocked, and the number of legitimate users who receive friction. The measured seed-19 baseline is recorded in docs/RESULTS.md.
 
 ## Important limitations
 

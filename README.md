@@ -58,6 +58,7 @@ The anomaly baseline chooses a timestamp cutoff near the first 40% of transactio
 
 Run the supervised model comparison:
 
+    python -m pip install -e ".[ml]"
     python -m fraudlab.cli models --train-seed 7 --test-seed 19
 
 This compares Logistic Regression and Gradient Boosting with the v2 rule queue. The models use labels from the training seed only; the separate evaluation seed is held out. See [docs/MODEL_COMPARISON.md](docs/MODEL_COMPARISON.md).

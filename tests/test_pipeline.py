@@ -23,6 +23,12 @@ def test_seeded_pipeline_and_sql_cases(tmp_path):
         "referral_farming",
         "new_payee_burst",
     }
+    assert metrics["flagged"]["false_positive_rate"] < 0.02
+    assert metrics["scenario_recall"]["account_takeover"] == 1.0
+    assert metrics["scenario_recall"]["mule_network"] == 1.0
+    assert metrics["scenario_recall"]["referral_farming"] == 1.0
+    assert metrics["scenario_recall"]["new_payee_burst"] == 0.5
+    assert metrics["scenario_recall"]["reversal_abuse"] >= 0.65
 
     connection = connect(str(tmp_path / "test.db"))
     try:

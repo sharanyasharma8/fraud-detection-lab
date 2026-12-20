@@ -25,5 +25,4 @@ jobs:
       - run: python -m fraudlab.cli anomaly --seed 23
       - run: python -m fraudlab.cli anomaly --seed 31
       - run: python -m fraudlab.cli anomaly --seed 19 --evolving-mules
-      - run: python -m fraudlab.cli anomaly --seed 19 --evolving-mules
       - run: pytest

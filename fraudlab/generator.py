@@ -175,12 +175,17 @@ def make_dataset(seed=7, user_count=500):
 
     # Mule networks
     mule_users = []
+    next_user = user_count + 1
     for ring in range(3):
-        members = list(range(120 + ring * 4, 124 + ring * 4))
+        members = list(range(next_user, next_user + 4))
+        next_user += 4
         mule_users.extend(members)
         device_id = f"mule_device_{ring + 1}"
         cashout = f"cashout_{ring + 1}"
         for user_id in members:
+            data["users"].append({
+                "user_id": user_id, "signup_ts": BASE_TS + 24 * DAY,
+            })
             add_auth(BASE_TS + 24 * DAY, user_id, device_id, "login_ok")
         for member_index, user_id in enumerate(members):
             for index in range(3):
@@ -194,28 +199,23 @@ def make_dataset(seed=7, user_count=500):
                        inbound * 0.9, device_id, cashout,
                        scenario="mule_network")
 
-    for tx in data["transactions"]:
-        if tx["user_id"] in mule_users and tx["txn_id"] not in label_map:
-            label_map[tx["txn_id"]] = {
-                "txn_id": tx["txn_id"], "user_id": tx["user_id"],
-                "scenario": "mule_network",
-            }
-
     # Referral farming
     farm_users = []
-    next_user = 160
     for ring in range(3):
-        referrer = 150 + ring
+        referrer = next_user
+        next_user += 1
         device_id = f"referral_device_{ring + 1}"
-        add_auth(BASE_TS + 26 * DAY, referrer, device_id, "login_ok")
+        signup_ts = BASE_TS + 26 * DAY
+        data["users"].append({"user_id": referrer, "signup_ts": signup_ts})
+        add_auth(signup_ts, referrer, device_id, "login_ok")
+        farm_users.append(referrer)
         for index in range(8):
             referred = next_user
             next_user += 1
-            if referred > user_count:
-                break
-            farm_users.extend((referrer, referred))
             referral_id = f"ref_{ring + 1}_{index + 1}"
-            ts = BASE_TS + 26 * DAY + index * 600
+            ts = signup_ts + index * 600
+            data["users"].append({"user_id": referred, "signup_ts": ts})
+            farm_users.append(referred)
             data["referrals"].append({
                 "referral_id": referral_id,
                 "referrer_user_id": referrer,

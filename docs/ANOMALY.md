@@ -5,8 +5,8 @@
 The optional anomaly experiment compares an Isolation Forest with the existing rule queue.
 
 - Transactions are sorted by timestamp and split chronologically.
-- The first 40% are used to fit a StandardScaler and Isolation Forest.
-- The later 60% are used for scoring and evaluation.
+- A timestamp cutoff is selected near the requested 40% training share. All transactions at the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower than requested.
+- The earlier period is used to fit a StandardScaler and Isolation Forest; the later period is used for scoring and evaluation.
 - The model uses behavioural, transaction, device, payee, referral, reversal and account-network features.
 - Transaction IDs, user IDs and fraud labels are not model inputs.
 - Evaluation labels are read only after scores are produced.

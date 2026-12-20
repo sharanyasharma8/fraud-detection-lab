@@ -83,7 +83,7 @@ The queries use event tables only and do not use evaluation labels.
 
 **Signals:** Referral count in a two-hour window, shared devices and early activity by referred accounts.
 
-**Rule:** Return referrers with at least five referrals in a rolling two-hour window when referred accounts share a successful-login device with the referrer within two hours of referral.
+**Rule:** Return referrers with at least five referrals in a rolling two-hour window when a referred account logs in within two hours on a device that also has a successful login recorded for the referrer.
 
 **Suggested control:** Review the referral cluster before crediting rewards.
 

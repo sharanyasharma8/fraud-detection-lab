@@ -27,7 +27,11 @@ Run the lab:
 
     python -m fraudlab.cli run --seed 7 --eval-seed 19
 
-The command creates a SQLite database at data/fraud.db, writes query-backed case studies to docs/case_studies.md and prints evaluation metrics as JSON.
+To generate a larger dataset:
+
+    python -m fraudlab.cli run --seed 7 --eval-seed 19 --users 1500
+
+The command creates a SQLite database at data/fraud.db, writes query-backed case studies to docs/case_studies.md and prints development and held-out evaluation metrics as JSON. The default is 500 baseline users; --users increases the synthetic population and must be at least 238.
 
 Run the tests:
 

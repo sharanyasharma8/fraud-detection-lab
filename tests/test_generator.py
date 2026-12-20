@@ -65,7 +65,7 @@ def test_evolving_mule_scenario_is_optional_and_labelled():
             if label["scenario"] == "evolving_mule_network"
         }
     ]
-    assert len(rows) == 9
+    assert len(rows) == 6
     assert len({row["device_id"] for row in rows}) == 9
     assert len({row["payee_key"] for row in rows}) == 9
 

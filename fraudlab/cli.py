@@ -64,9 +64,37 @@ def run_anomaly(seed, user_count, train_share, capacity, evolving_mules):
     return result
 
 
+def run_models(train_seed, test_seed, user_count, capacity, evolving_mules):
+    from fraudlab.model_comparison import compare_models
+
+    train = make_dataset(train_seed, user_count, evolving_mules)
+    test = make_dataset(test_seed, user_count, evolving_mules)
+    events = ("auth_events", "beneficiaries", "transactions", "referrals")
+    result = compare_models(
+        {key: train[key] for key in events},
+        train["labels"],
+        {key: test[key] for key in events},
+        test["labels"],
+        train_seed=train_seed,
+        test_seed=test_seed,
+        review_capacity=capacity,
+    )
+    print(json.dumps(result, indent=2))
+    return result
+
+
+def run_rules(seed, user_count, capacity):
+    from fraudlab.rule_comparison import compare_rule_versions
+
+    result = compare_rule_versions(seed, user_count, capacity)
+    print(json.dumps(result, indent=2))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run the fraud detection lab")
     commands = parser.add_subparsers(dest="command", required=True)
+
     run_parser = commands.add_parser("run", help="Generate data, detect and evaluate")
     run_parser.add_argument("--seed", type=int, default=7)
     run_parser.add_argument("--eval-seed", type=int, default=19)
@@ -74,6 +102,7 @@ def main():
     run_parser.add_argument("--evolving-mules", action="store_true")
     run_parser.add_argument("--db", default="data/fraud.db")
     run_parser.add_argument("--report", default="docs/case_studies.md")
+
     anomaly_parser = commands.add_parser(
         "anomaly", help="Compare an unsupervised anomaly baseline with the rules"
     )
@@ -82,6 +111,23 @@ def main():
     anomaly_parser.add_argument("--train-share", type=float, default=0.4)
     anomaly_parser.add_argument("--capacity", type=int, default=50)
     anomaly_parser.add_argument("--evolving-mules", action="store_true")
+
+    model_parser = commands.add_parser(
+        "models", help="Compare supervised models on a held-out seed"
+    )
+    model_parser.add_argument("--train-seed", type=int, default=7)
+    model_parser.add_argument("--test-seed", type=int, default=19)
+    model_parser.add_argument("--users", type=int, default=500)
+    model_parser.add_argument("--capacity", type=int, default=50)
+    model_parser.add_argument("--evolving-mules", action="store_true")
+
+    rule_parser = commands.add_parser(
+        "rules", help="Compare rule versions on evolving mule activity"
+    )
+    rule_parser.add_argument("--seed", type=int, default=19)
+    rule_parser.add_argument("--users", type=int, default=500)
+    rule_parser.add_argument("--capacity", type=int, default=50)
+
     args = parser.parse_args()
 
     if args.command == "anomaly":
@@ -89,6 +135,13 @@ def main():
             args.seed, args.users, args.train_share,
             args.capacity, args.evolving_mules,
         )
+    elif args.command == "models":
+        run_models(
+            args.train_seed, args.test_seed, args.users,
+            args.capacity, args.evolving_mules,
+        )
+    elif args.command == "rules":
+        run_rules(args.seed, args.users, args.capacity)
     elif args.command == "run":
         run(
             args.seed, args.eval_seed, args.db, args.report,

@@ -59,7 +59,7 @@ def score_transaction(features, version="v2"):
     if features.get("rewarded_payment_reversed"):
         reasons.append("REWARDED_REVERSAL")
     if (
-        version == "v2"
+        "COORDINATED_NETWORK" in weights
         and is_spend
         and features.get("network_component_size", 1) >= 4
         and features.get("network_transfer_links_30m", 0) >= 3

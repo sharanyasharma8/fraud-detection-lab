@@ -105,3 +105,46 @@ def test_old_transfer_links_expire():
     features = build_network_features(data)
     assert features["later"]["network_component_size"] == 1
     assert features["later"]["network_transfer_links_30m"] == 0
+
+
+
+def test_repeated_transfers_between_two_accounts_are_one_link():
+    data = {
+        "auth_events": [
+            {"ts": 10, "user_id": 1, "device_id": "shared", "event_type": "login_ok"},
+            {"ts": 10, "user_id": 2, "device_id": "shared", "event_type": "login_ok"},
+            {"ts": 10, "user_id": 3, "device_id": "shared", "event_type": "login_ok"},
+            {"ts": 10, "user_id": 4, "device_id": "shared", "event_type": "login_ok"},
+        ],
+        "beneficiaries": [],
+        "referrals": [],
+        "transactions": [
+            {
+                "txn_id": "one", "ts": 100, "user_id": 1,
+                "txn_type": "upi_transfer", "amount": 10,
+                "device_id": "shared", "payee_key": "p1",
+                "counterparty_user_id": 2,
+            },
+            {
+                "txn_id": "two", "ts": 200, "user_id": 1,
+                "txn_type": "upi_transfer", "amount": 10,
+                "device_id": "shared", "payee_key": "p1",
+                "counterparty_user_id": 2,
+            },
+            {
+                "txn_id": "three", "ts": 300, "user_id": 1,
+                "txn_type": "upi_transfer", "amount": 10,
+                "device_id": "shared", "payee_key": "p1",
+                "counterparty_user_id": 2,
+            },
+            {
+                "txn_id": "current", "ts": 400, "user_id": 1,
+                "txn_type": "upi_transfer", "amount": 10,
+                "device_id": "shared", "payee_key": "p1",
+                "counterparty_user_id": None,
+            },
+        ],
+    }
+    features = build_network_features(data)
+    assert features["current"]["network_component_size"] == 4
+    assert features["current"]["network_transfer_links_30m"] == 1

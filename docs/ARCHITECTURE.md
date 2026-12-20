@@ -55,6 +55,7 @@
 - The PayLedger adapter validates finalized lifecycle events and maps them to the transaction schema. Its tested input contract is documented in docs/PAYLEDGER_ADAPTER.md; the production PayLedger schema has not been verified.
 - A fixed seed reproduces the same users, events and labels.
 - The policy engine simulates controls. It does not connect to payment rails.
+- Each baseline mule ring has two devices shared by its four members. Each mule account also makes small, unlabelled payments from a personal device.
 - The optional evolving-mule scenario uses unique devices and payees and a short chain of account-to-account transfers.
 
 ## Main tables

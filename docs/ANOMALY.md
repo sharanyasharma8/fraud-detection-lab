@@ -45,6 +45,31 @@ The Isolation Forest found a greater share of reversal-abuse transactions within
 
 The model did not rank mule-network, referral-farming or new-payee-burst transactions in the top 50 on these runs. It also ranked fewer account-takeover transactions than the rules.
 
+## Evolving-mule scenario
+
+The same chronological split was evaluated with the optional evolving-mule scenario enabled.
+
+| Measure | Isolation Forest | Rules |
+|---|---:|---:|
+| Precision@50 | 90.00% | 100.00% |
+| Recall@50 | 14.33% | 15.92% |
+| False-positive rate@50 | 0.14% | 0.00% |
+| Evolving-mule recall@50 | 0.00% | 0.00% |
+
+The rule engine detects all six labelled later-stage evolving-mule transactions when considering the full flagged set, but none rank within the top 50 for this test window. The Isolation Forest also fails to prioritize them. This is a review-capacity limitation, not a claim that the graph rule failed to fire.
+
+## Larger dataset
+
+With 1,500 baseline users, the later test window contained 11,361 transactions and 316 labelled fraud transactions.
+
+| Measure | Isolation Forest | Rules |
+|---|---:|---:|
+| Precision@50 | 84.00% | 100.00% |
+| Recall@50 | 13.29% | 15.82% |
+| False-positive rate@50 | 0.07% | 0.00% |
+
+The model remained below the rule queue at the same alert capacity.
+
 ## Interpretation
 
 This experiment does not show that an Isolation Forest improves this detector. On this dataset, the explainable rules are the stronger primary detection approach. The model is useful as a benchmark and as a way to surface unusual activity that may not yet match a known rule, but its alerts need investigation and should not independently trigger blocking.
@@ -53,6 +78,8 @@ This experiment does not show that an Isolation Forest improves this detector. O
 
 - The data and fraud scenarios are synthetic and were designed alongside the detection logic.
 - The chronological split is transaction-level, not user-level. A user can appear in both periods, reflecting a rolling detection setup but not measuring generalisation to entirely unseen users.
+- The Isolation Forest ranks all later-window transactions; the rules rank only transactions that cross the rule-based review threshold. Both are truncated to the same top-50 review capacity.
+- The optional evolving-mule scenario is intentionally constructed. Its failure to enter the top-50 queue shows the need to distinguish a detection rule firing from an alert being prioritized under a fixed review budget.
 - Point-in-time features are computed using events earlier than each transaction. The scaler and model are fitted only on the training period.
 - The three seeds share the same generator design and are not independent real-world validation.
 - The top-50 results depend on the scenario mix and review capacity. They should not be generalized to a live fraud operation.

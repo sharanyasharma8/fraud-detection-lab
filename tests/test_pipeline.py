@@ -95,3 +95,22 @@ def test_mule_query_uses_only_prior_device_history(tmp_path):
         assert rows == []
     finally:
         connection.close()
+
+
+
+def test_evolving_mule_chain_is_detected(tmp_path):
+    data = make_dataset(19, evolving_mules=True)
+    features = build_features(data)
+    detections = [apply_policy(score_transaction(row)) for row in features]
+    metrics = evaluate(data["transactions"], detections, data["labels"])
+
+    assert metrics["scenario_recall"]["evolving_mule_network"] == 1.0
+    labelled = {
+        row["txn_id"] for row in data["labels"]
+        if row["scenario"] == "evolving_mule_network"
+    }
+    detected = {
+        row["txn_id"] for row in detections
+        if "COORDINATED_NETWORK" in row["reasons"]
+    }
+    assert labelled.issubset(detected)

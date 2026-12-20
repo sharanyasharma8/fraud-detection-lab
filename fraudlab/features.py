@@ -21,6 +21,7 @@ def build_features(data):
     outbound_by_user = defaultdict(list)
     original_transactions = {}
     reversed_by_user = defaultdict(set)
+    rewarded_txns = set()
 
     auth_index = 0
     beneficiary_index = 0
@@ -119,9 +120,20 @@ def build_features(data):
             item for item in referrals_by_user[user_id]
             if ts - 86_400 <= item["ts"] < ts
         ]
+        referral_cluster = 0
+        for link in referred_by[user_id]:
+            count = sum(
+                ts - 86_400 <= item["ts"] < ts
+                for item in referrals_by_user[link["referrer_user_id"]]
+            )
+            referral_cluster = max(referral_cluster, count)
         shares_with_referrer = any(
             item["referrer_user_id"] in device_users.get(device_id, set())
             for item in referred_by[user_id]
+        )
+        rewarded_payment_reversed = (
+            tx["txn_type"] == "reversal"
+            and tx["ref_txn_id"] in rewarded_txns
         )
 
         results.append({
@@ -141,7 +153,9 @@ def build_features(data):
             "pass_through_ratio": round(pass_through_ratio, 4),
             "reversal_ratio": round(reversal_ratio, 4),
             "referrals_24h": len(recent_referrals),
+            "referral_cluster_24h": referral_cluster,
             "referred_shares_device_with_referrer": shares_with_referrer,
+            "rewarded_payment_reversed": rewarded_payment_reversed,
         })
 
         user_transactions[user_id].append(tx)
@@ -153,6 +167,8 @@ def build_features(data):
             if recipient is not None:
                 inbound_by_user[recipient].append(tx)
         original_transactions[tx["txn_id"]] = tx
+        if tx["txn_type"] == "reward_credit" and tx["ref_txn_id"]:
+            rewarded_txns.add(tx["ref_txn_id"])
         if tx["txn_type"] == "reversal" and tx["ref_txn_id"]:
             original = original_transactions.get(tx["ref_txn_id"])
             if original:

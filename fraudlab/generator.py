@@ -160,13 +160,13 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
         start = BASE_TS + 16 * DAY
         for index in range(16):
             ts = start + index * 6 * 3_600
+            scenario = "reversal_abuse" if index < 14 else None
             tx = add_tx(ts, user_id, "payments", "pay", 700 + index * 10,
-                        device_id, f"payee_{user_id}_1",
-                        scenario="reversal_abuse")
+                        device_id, f"payee_{user_id}_1", scenario=scenario)
             reward = add_tx(ts + 60, user_id, "rewards", "reward_credit",
                             7 + index * 0.1, device_id,
                             f"payee_{user_id}_1", ref_txn_id=tx["txn_id"],
-                            scenario="reversal_abuse")
+                            scenario=scenario)
             if index < 14:
                 add_tx(ts + 3 * 3_600, user_id, "payments", "reversal",
                        tx["amount"], device_id, f"payee_{user_id}_1",
@@ -179,13 +179,17 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
         members = list(range(next_user, next_user + 4))
         next_user += 4
         mule_users.extend(members)
-        device_id = f"mule_device_{ring + 1}"
+        device_ids = [
+            f"mule_device_{ring + 1}_1",
+            f"mule_device_{ring + 1}_2",
+        ]
         cashout = f"cashout_{ring + 1}"
         for user_id in members:
             data["users"].append({
                 "user_id": user_id, "signup_ts": BASE_TS + 24 * DAY,
             })
-            add_auth(BASE_TS + 24 * DAY, user_id, device_id, "login_ok")
+            for device_id in device_ids:
+                add_auth(BASE_TS + 24 * DAY, user_id, device_id, "login_ok")
         for member_index, user_id in enumerate(members):
             for index in range(3):
                 ts = BASE_TS + 25 * DAY + index * 1_200 + member_index * 30
@@ -195,7 +199,7 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
                        device_map.get(victim_id, f"device_{victim_id}_1"),
                        f"mule_{user_id}", user_id)
                 add_tx(ts + 120, user_id, "upi", "upi_transfer",
-                       inbound * 0.9, device_id, cashout,
+                       inbound * 0.9, device_ids[member_index % 2], cashout,
                        scenario="mule_network")
 
     # Referral farming
@@ -282,6 +286,17 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
             add_tx(ts + (index + 1) * 300, user_id, "upi", "upi_transfer",
                    rng.randint(300, 1_200), device_map[user_id], payee,
                    scenario="new_payee_burst")
+
+    # Normal activity from mule accounts
+    for user_id in mule_users:
+        device_id = f"mule_personal_device_{user_id}"
+        ts = BASE_TS + 28 * DAY
+        add_auth(ts, user_id, device_id, "login_ok")
+        payee = f"mule_personal_payee_{user_id}"
+        add_tx(ts + 600, user_id, "upi", "upi_transfer", 180,
+               device_id, payee)
+        add_tx(ts + 1_200, user_id, "upi", "upi_transfer", 240,
+               device_id, payee)
 
     data["labels"] = list(label_map.values())
     for key in ("auth_events", "beneficiaries", "transactions", "referrals"):

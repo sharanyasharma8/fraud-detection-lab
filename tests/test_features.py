@@ -106,3 +106,69 @@ def test_shared_family_device_is_not_flagged():
     result = apply_policy(score_transaction(feature))
     assert feature["shared_device_users"] == 2
     assert result["decision"] == "allow"
+
+
+
+def test_referral_cluster_signal_reaches_referred_account():
+    from fraudlab.rules import score_transaction
+
+    referrals = [
+        {
+            "referral_id": f"r{index}",
+            "referrer_user_id": 1,
+            "referred_user_id": index + 10,
+            "ts": 100 + index * 60,
+        }
+        for index in range(5)
+    ]
+    data = {
+        "auth_events": [
+            {"ts": 50, "user_id": 1, "device_id": "referrer", "event_type": "login_ok"},
+            {"ts": 600, "user_id": 14, "device_id": "referred", "event_type": "login_ok"},
+        ],
+        "beneficiaries": [],
+        "referrals": referrals,
+        "transactions": [
+            {
+                "txn_id": "one", "ts": 700, "user_id": 14, "txn_type": "pay",
+                "amount": 20, "device_id": "referred", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": None,
+            },
+        ],
+    }
+    feature = build_features(data)[0]
+    assert feature["referral_cluster_24h"] == 5
+    assert "REFERRAL_CLUSTER" in score_transaction(feature)["reasons"]
+
+
+def test_rewarded_payment_reversal_is_detected():
+    from fraudlab.policy import apply_policy
+    from fraudlab.rules import score_transaction
+
+    data = {
+        "auth_events": [],
+        "beneficiaries": [],
+        "referrals": [],
+        "transactions": [
+            {
+                "txn_id": "payment", "ts": 100, "user_id": 1, "txn_type": "pay",
+                "amount": 500, "device_id": "d1", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": None,
+            },
+            {
+                "txn_id": "reward", "ts": 110, "user_id": 1, "txn_type": "reward_credit",
+                "amount": 5, "device_id": "d1", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": "payment",
+            },
+            {
+                "txn_id": "reversal", "ts": 120, "user_id": 1, "txn_type": "reversal",
+                "amount": 500, "device_id": "d1", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": "payment",
+            },
+        ],
+    }
+    features = build_features(data)
+    reversal = features[-1]
+    assert reversal["rewarded_payment_reversed"] is True
+    result = apply_policy(score_transaction(reversal))
+    assert result["decision"] == "hold"

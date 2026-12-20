@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 
 from fraudlab.adapters import _timestamp, map_payledger_rows
@@ -149,7 +151,7 @@ def test_invalid_amounts_are_rejected(amount):
     with pytest.raises(ValueError, match="amount"):
         map_payledger_rows([payment(amount=amount)])
 
-@pytest.mark.parametrize("user_id", [None, True, 2.5, -1, "not-an-id", 2.5])
+@pytest.mark.parametrize("user_id", [None, True, 2.5, Decimal("2.5"), -1, "not-an-id"])
 def test_invalid_user_ids_are_rejected(user_id):
     with pytest.raises(ValueError, match="user_id"):
         map_payledger_rows([payment(user_id=user_id)])

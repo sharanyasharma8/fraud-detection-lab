@@ -119,6 +119,16 @@ def test_refund_inherits_original_product_when_available():
     mapped_refund = next(row for row in rows if row["txn_type"] == "reversal")
     assert mapped_refund["product"] == "upi"
 
+
+def test_refund_owner_and_product_must_match_original_payment():
+    with pytest.raises(ValueError, match="user_id must match"):
+        map_payledger_rows([payment(), refund(user_id=9)])
+    with pytest.raises(ValueError, match="product must match"):
+        map_payledger_rows([
+            payment(type="upi_transfer", product="upi"),
+            refund(product="payments"),
+        ])
+
 def test_optional_transaction_fields_are_preserved():
     row = payment(
         device_id="device-5",

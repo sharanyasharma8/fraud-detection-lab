@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from fraudlab.db import connect, load_data
 from fraudlab.evaluate import evaluate
 from fraudlab.features import build_features
@@ -9,8 +11,9 @@ from fraudlab.report import CASES, write_case_studies
 from fraudlab.rules import score_transaction
 
 
-def test_seeded_pipeline_and_sql_cases(tmp_path):
-    data = make_dataset(19)
+@pytest.mark.parametrize("seed", [19, 23, 31])
+def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
+    data = make_dataset(seed)
     features = build_features(data)
     detections = [apply_policy(score_transaction(row)) for row in features]
     metrics = evaluate(data["transactions"], detections, data["labels"])

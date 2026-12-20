@@ -11,7 +11,7 @@ RULES = [
     ("SHARED_DEVICE", 40, "Review linked accounts"),
     ("PASS_THROUGH", 60, "Review fund movement"),
     ("REVERSAL_RATIO", 55, "Hold rewards until settlement"),
-    ("REWARDED_REVERSAL", 60, "Hold rewards until settlement"),
+    ("REWARDED_REVERSAL", 60, "Review rewards credited before reversal"),
     ("REFERRAL_CLUSTER", 70, "Review referral cluster"),
 ]
 

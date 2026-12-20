@@ -148,3 +148,11 @@ def test_repeated_transfers_between_two_accounts_are_one_link():
     features = build_network_features(data)
     assert features["current"]["network_component_size"] == 4
     assert features["current"]["network_transfer_links_30m"] == 1
+    result = score_transaction({
+        "txn_id": "current",
+        "txn_type": "upi_transfer",
+        "network_component_size": features["current"]["network_component_size"],
+        "network_transfer_links_30m": features["current"]["network_transfer_links_30m"],
+        "pass_through_ratio": 0.55,
+    })
+    assert "COORDINATED_NETWORK" not in result["reasons"]

@@ -111,3 +111,25 @@ def test_rules_do_not_use_evaluation_labels():
     assert "labels" not in source
     for path in Path("sql").glob("*.sql"):
         assert "labels" not in path.read_text(encoding="utf-8").lower()
+
+
+def test_rule_versions_separate_network_detection():
+    features = base_features()
+    features.update({
+        "network_component_size": 4,
+        "network_transfer_links_30m": 3,
+        "pass_through_ratio": 0.55,
+    })
+
+    old = score_transaction(features, version="v1")
+    current = score_transaction(features, version="v2")
+
+    assert "COORDINATED_NETWORK" not in old["reasons"]
+    assert "COORDINATED_NETWORK" in current["reasons"]
+    assert old["rule_version"] == "v1"
+    assert current["rule_version"] == "v2"
+
+
+def test_unknown_rule_version_is_rejected():
+    with pytest.raises(ValueError, match="Unknown rule version"):
+        score_transaction(base_features(), version="v3")

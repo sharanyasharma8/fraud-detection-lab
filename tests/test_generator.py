@@ -66,8 +66,8 @@ def test_evolving_mule_scenario_is_optional_and_labelled():
         }
     ]
     assert len(rows) == 6
-    assert len({row["device_id"] for row in rows}) == 9
-    assert len({row["payee_key"] for row in rows}) == 9
+    assert len({row["device_id"] for row in rows}) == 6
+    assert len({row["payee_key"] for row in rows}) == 6
 
 
 def test_base_dataset_does_not_include_evolving_mules():

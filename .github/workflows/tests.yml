@@ -17,4 +17,5 @@ jobs:
       - run: python -m fraudlab.cli run --seed 7 --eval-seed 19
       - run: python -m fraudlab.cli run --seed 7 --eval-seed 23 --db data/fraud-23.db --report docs/case_studies-23.md
       - run: python -m fraudlab.cli run --seed 7 --eval-seed 31 --db data/fraud-31.db --report docs/case_studies-31.md
+      - run: cat docs/case_studies.md
       - run: pytest

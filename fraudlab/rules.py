@@ -44,8 +44,8 @@ def score_transaction(features):
     if features.get("rewarded_payment_reversed"):
         reasons.append("REWARDED_REVERSAL")
     if (is_spend
-            and features.get("network_component_size", 1) >= 3
-            and features.get("network_transfer_links_30m", 0) >= 2):
+            and features.get("network_component_size", 1) >= 4
+            and features.get("network_transfer_links_30m", 0) >= 3):
         reasons.append("COORDINATED_NETWORK")
     if (features.get("referrals_24h", 0) >= 5
             or features.get("referral_cluster_24h", 0) >= 5

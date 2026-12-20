@@ -257,7 +257,7 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
 
             for index in range(3):
                 amount = round(balance * 0.55, 2)
-                scenario = "evolving_mule_network" if index >= 1 else None
+                scenario = "evolving_mule_network" if index >= 2 else None
                 add_tx(
                     base + 120 + index * 300,
                     members[index], "upi", "upi_transfer", amount,

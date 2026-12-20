@@ -215,7 +215,11 @@ def map_payledger_rows(rows, strict=True):
         ):
             if user_id != existing["user_id"]:
                 raise ValueError("Capture user_id must match the original payment")
-            if product_is_explicit and product != existing["product"]:
+            if (
+                product_is_explicit
+                and explicit_products[key]
+                and product != existing["product"]
+            ):
                 raise ValueError("Capture product must match the original payment")
             if not product_is_explicit:
                 product = existing["product"]

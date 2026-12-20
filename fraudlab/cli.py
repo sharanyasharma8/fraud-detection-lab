@@ -11,6 +11,8 @@ from fraudlab.rules import score_transaction
 
 
 def run(seed, eval_seed, db_path, report_path):
+    if seed == eval_seed:
+        raise ValueError("Development and evaluation seeds must be different")
     development = make_dataset(seed)
     development_features = build_features(development)
     development_detections = [

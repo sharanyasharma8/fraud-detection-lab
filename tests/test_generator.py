@@ -52,7 +52,6 @@ def test_small_population_is_rejected():
         make_dataset(19, user_count=237)
 
 
-
 def test_evolving_mule_scenario_is_optional_and_labelled():
     data = make_dataset(19, evolving_mules=True)
     scenarios = {row["scenario"] for row in data["labels"]}

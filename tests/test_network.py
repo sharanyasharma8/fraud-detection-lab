@@ -107,7 +107,6 @@ def test_old_transfer_links_expire():
     assert features["later"]["network_transfer_links_30m"] == 0
 
 
-
 def test_repeated_transfers_between_two_accounts_are_one_link():
     data = {
         "auth_events": [

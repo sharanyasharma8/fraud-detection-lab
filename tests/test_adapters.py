@@ -43,7 +43,6 @@ def test_naive_timestamps_are_treated_as_utc():
     )
 
 
-
 def test_refund_without_original_payment_is_rejected():
     import pytest
 

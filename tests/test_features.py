@@ -82,7 +82,6 @@ def test_inbound_and_outbound_are_point_in_time():
     assert rows[1]["pass_through_ratio"] == 0.9
 
 
-
 def test_shared_family_device_is_not_flagged():
     from fraudlab.policy import apply_policy
     from fraudlab.rules import score_transaction
@@ -106,7 +105,6 @@ def test_shared_family_device_is_not_flagged():
     result = apply_policy(score_transaction(feature))
     assert feature["shared_device_users"] == 2
     assert result["decision"] == "allow"
-
 
 
 def test_referral_cluster_signal_reaches_referred_account():
@@ -172,7 +170,6 @@ def test_rewarded_payment_reversal_is_detected():
     assert reversal["rewarded_payment_reversed"] is True
     result = apply_policy(score_transaction(reversal))
     assert result["decision"] == "hold"
-
 
 
 def test_same_timestamp_transactions_do_not_share_features():

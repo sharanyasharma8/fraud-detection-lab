@@ -92,7 +92,7 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
                        "reversal", amount, device_id, payee,
                        ref_txn_id=tx["txn_id"])
 
-    # Legitimate second devices
+    # Second devices
     for user_id in range(50, min(60, user_count) + 1):
         ts = BASE_TS + 17 * DAY
         device_id = f"device_{user_id}_2"
@@ -100,7 +100,7 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
         add_tx(ts + 900, user_id, "upi", "upi_transfer", 900,
                device_id, f"payee_{user_id}_1")
 
-    # Legitimate password resets
+    # Password resets
     for user_id in range(60, min(65, user_count) + 1):
         ts = BASE_TS + 20 * DAY
         device_id = device_map[user_id]
@@ -110,12 +110,12 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
         add_tx(ts + 900, user_id, "payments", "pay", 1_100,
                device_id, f"payee_{user_id}_1")
 
-    # Legitimate large purchases
+    # Large purchases
     for user_id in range(65, min(70, user_count) + 1):
         add_tx(BASE_TS + 22 * DAY, user_id, "card_bill", "bill_pay",
                18_000, device_map[user_id], f"payee_{user_id}_1")
 
-    # Legitimate bulk payments
+    # Bulk payments
     for user_id in range(70, min(75, user_count) + 1):
         ts = BASE_TS + 23 * DAY
         payee = f"bulk_payee_{user_id}"
@@ -124,7 +124,7 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
             add_tx(ts + (index + 1) * 600, user_id, "upi", "upi_transfer",
                    500 + index * 100, device_map[user_id], payee)
 
-    # Legitimate reversals
+    # Reversals
     for user_id in range(75, min(78, user_count) + 1):
         device_id = device_map[user_id]
         base = BASE_TS + 4 * DAY
@@ -232,7 +232,7 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
                 "scenario": "referral_farming",
             }
 
-    # Evolving mule rings
+    # Evolving mules
     if evolving_mules:
         for ring in range(3):
             members = list(range(next_user, next_user + 4))
@@ -273,7 +273,7 @@ def make_dataset(seed=7, user_count=500, evolving_mules=False):
                 scenario="evolving_mule_network",
             )
 
-    # New-payee bursts
+    # New payees
     for user_id in range(230, min(238, user_count) + 1):
         ts = BASE_TS + 27 * DAY + rng.randint(0, 3_600)
         payee = f"new_payee_{user_id}"

@@ -194,7 +194,7 @@ def run_anomaly_baseline(
 
     train_rows, test_rows, cutoff = _split_by_time(features, train_share)
 
-    # Labels are first read after model fitting and test-period scoring.
+    # Separate labels.
     scaler = StandardScaler()
     train_matrix = scaler.fit_transform(_matrix(train_rows))
     test_matrix = scaler.transform(_matrix(test_rows))

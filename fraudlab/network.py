@@ -81,10 +81,11 @@ def build_network_features(data, window_seconds=1800):
                     seen.add(neighbor)
                     stack.append(neighbor)
 
-        transfer_links = sum(
-            kind == "transfer" and left in seen and right in seen
-            for _, left, right, kind, _ in active_edges
-        )
+        transfer_links = len({
+            pair
+            for _, left, right, kind, pair in active_edges
+            if kind == "transfer" and left in seen and right in seen
+        })
         link_types = {
             kind
             for _, left, right, kind, _ in active_edges

@@ -204,6 +204,18 @@ def map_payledger_rows(rows, strict=True):
             else _user_id(counterparty_value, "counterparty_user_id")
         )
 
+        if (
+            existing is not None
+            and event_priority > priorities[key]
+            and source_type == "capture"
+        ):
+            if user_id != existing["user_id"]:
+                raise ValueError("Capture user_id must match the original payment")
+            if product_is_explicit and product != existing["product"]:
+                raise ValueError("Capture product must match the original payment")
+            if not product_is_explicit:
+                product = existing["product"]
+
         transaction = {
             "txn_id": txn_id,
             "ts": _timestamp(timestamp),

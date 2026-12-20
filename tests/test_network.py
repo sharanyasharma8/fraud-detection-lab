@@ -47,6 +47,7 @@ def test_transfer_chain_is_detected_from_prior_events():
         "txn_type": "upi_transfer",
         "network_component_size": features["four"]["network_component_size"],
         "network_transfer_links_30m": features["four"]["network_transfer_links_30m"],
+        "pass_through_ratio": 0.55,
     })["reasons"]
 
 

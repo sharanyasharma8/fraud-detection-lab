@@ -86,18 +86,11 @@ def build_network_features(data, window_seconds=1800):
             for _, left, right, kind, pair in active_edges
             if kind == "transfer" and left in seen and right in seen
         })
-        link_types = {
-            kind
-            for _, left, right, kind, _ in active_edges
-            if left in seen and right in seen
-        }
-
         results[tx["txn_id"]] = {
             "network_component_size": sum(
                 node.startswith("user:") for node in seen
             ),
             "network_transfer_links_30m": transfer_links,
-            "network_link_types": len(link_types),
         }
 
     return results

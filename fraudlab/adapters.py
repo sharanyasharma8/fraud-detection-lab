@@ -60,8 +60,12 @@ def _user_id(value, description):
         result = int(value)
     except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(f"{description} must be an integer") from exc
-    if isinstance(value, float) and not value.is_integer():
-        raise ValueError(f"{description} must be an integer")
+    if isinstance(value, (float, Decimal)):
+        try:
+            if not math.isfinite(float(value)) or not float(value).is_integer():
+                raise ValueError(f"{description} must be an integer")
+        except OverflowError as exc:
+            raise ValueError(f"{description} must be an integer") from exc
     if result < 0:
         raise ValueError(f"{description} must not be negative")
     return result
@@ -253,4 +257,11 @@ def map_payledger_rows(rows, strict=True):
         if original is not None:
             transaction["product"] = original["product"]
 
-    return sorted(mapped.values(), key=lambda row: (row["ts"], row["txn_id"]))
+    result = sorted(mapped.values(), key=lambda row: (row["ts"], row["txn_id"]))
+    transaction_ids = [row["txn_id"] for row in result]
+    if len(transaction_ids) != len(set(transaction_ids)):
+        raise ValueError(
+            "Mapped transaction IDs must be unique; reversal event IDs must differ "
+            "from payment transaction IDs"
+        )
+    return result

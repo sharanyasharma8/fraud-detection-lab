@@ -103,7 +103,7 @@ The mule investigation detects activity from the receiving mule accounts. Victim
 
 ## PayLedger adapter
 
-fraudlab/adapters.py contains a mapping template for payment, capture, refund and reversal rows. Payment and capture rows are deduplicated when they share a stable transaction_id (or txn_id); capture takes precedence. Refund and reversal rows need their own event ID and a reference to the original payment. Naive ISO timestamps are treated as UTC. The mapping has not been validated against a PayLedger checkout because that source repository was not available in this workspace. Device, payee and counterparty fields remain optional when the source does not provide them. Adapt the field mapping to the actual PayLedger schema before using real project events.
+fraudlab/adapters.py contains a mapping template for payment, capture, refund and reversal rows. Payment and capture rows are deduplicated when they share a stable transaction_id (or txn_id); capture takes precedence. Refund and reversal rows need their own event ID and an explicit original_txn_id or ref_txn_id. Rows without that link are rejected. Naive ISO timestamps are treated as UTC. The mapping has not been validated against a PayLedger checkout because that source repository was not available in this workspace. Device, payee and counterparty fields remain optional when the source does not provide them. Adapt the field mapping to the actual PayLedger schema before using real project events.
 
 ## Project structure
 

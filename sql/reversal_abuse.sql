@@ -15,11 +15,18 @@ reversed AS (
     WHERE r.txn_type = 'reversal'
     GROUP BY p.user_id, p.txn_id
 ),
-reward_by_payment AS (
-    SELECT ref_txn_id, SUM(amount) AS reward_amount
-    FROM transactions
-    WHERE txn_type = 'reward_credit'
-    GROUP BY ref_txn_id
+reward_stats AS (
+    SELECT
+        r.user_id,
+        SUM((
+            SELECT COALESCE(SUM(reward.amount), 0)
+            FROM transactions reward
+            WHERE reward.ref_txn_id = r.txn_id
+              AND reward.txn_type = 'reward_credit'
+              AND reward.ts < r.reversal_ts
+        )) AS rewards_before_reversal
+    FROM reversed r
+    GROUP BY r.user_id
 ),
 payment_stats AS (
     SELECT
@@ -30,18 +37,6 @@ payment_stats AS (
     LEFT JOIN reversed r ON r.txn_id = p.txn_id
     GROUP BY p.user_id
 ),
-reward_stats AS (
-    SELECT
-        r.user_id,
-        SUM(w.reward_amount) AS rewards_before_reversal
-    FROM reversed r
-    JOIN transactions reward
-      ON reward.ref_txn_id = r.txn_id
-     AND reward.txn_type = 'reward_credit'
-     AND reward.ts < r.reversal_ts
-    JOIN reward_by_payment w ON w.ref_txn_id = r.txn_id
-    GROUP BY r.user_id
-)
 SELECT
     s.user_id,
     s.payment_count,

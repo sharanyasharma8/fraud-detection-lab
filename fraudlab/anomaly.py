@@ -125,6 +125,10 @@ def _label_map(labels, transaction_ids):
             raise ValueError("Every label must include a transaction ID")
         if not isinstance(scenario, str) or not scenario.strip():
             raise ValueError("Every label must include a non-empty scenario")
+        try:
+            hash(txn_id)
+        except TypeError as exc:
+            raise ValueError("Label transaction IDs must be hashable") from exc
         label_ids.append(txn_id)
         label_map[txn_id] = scenario
 

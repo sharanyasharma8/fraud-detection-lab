@@ -78,9 +78,7 @@ def evaluate(transactions, detections, labels, review_capacity=50):
         "legitimate_users": set(),
         "legitimate_value": 0.0,
         "fraud_transactions": 0,
-        "review": 0,
-        "hold": 0,
-        "block": 0,
+        "decisions": {"review": 0, "hold": 0, "block": 0},
     })
 
     for tx in transactions:
@@ -99,13 +97,13 @@ def evaluate(transactions, detections, labels, review_capacity=50):
 
         for control in result.get("controls", []):
             stats = control_stats[control]
-            stats[decision] += 1
             if is_fraud:
                 stats["fraud_transactions"] += 1
             else:
                 stats["legitimate_transactions"] += 1
                 stats["legitimate_users"].add(tx["user_id"])
                 stats["legitimate_value"] += tx["amount"]
+                stats["decisions"][decision] += 1
 
     friction_by_control = {
         control: {
@@ -113,11 +111,7 @@ def evaluate(transactions, detections, labels, review_capacity=50):
             "legitimate_users": len(stats["legitimate_users"]),
             "legitimate_value": round(stats["legitimate_value"], 2),
             "fraud_transactions": stats["fraud_transactions"],
-            "decisions": {
-                "review": stats["review"],
-                "hold": stats["hold"],
-                "block": stats["block"],
-            },
+            "decisions": stats["decisions"],
         }
         for control, stats in sorted(control_stats.items())
     }

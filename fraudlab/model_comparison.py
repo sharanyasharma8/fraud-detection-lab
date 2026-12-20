@@ -74,7 +74,7 @@ def compare_models(
     logistic = LogisticRegression(
         class_weight="balanced",
         max_iter=1000,
-        random_state=test_seed,
+        random_state=train_seed,
     )
     logistic.fit(train_scaled, train_y)
     logistic_scores = logistic.predict_proba(test_scaled)[:, 1]
@@ -84,7 +84,7 @@ def compare_models(
         learning_rate=0.05,
         max_depth=2,
         min_samples_leaf=10,
-        random_state=test_seed,
+        random_state=train_seed,
     )
     sample_weights = [
         len(train_y) / (2 * positive_count) if label

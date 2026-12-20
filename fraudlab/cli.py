@@ -49,8 +49,13 @@ def run_anomaly(seed, user_count, train_share, capacity, evolving_mules):
     from fraudlab.anomaly import run_anomaly_baseline
 
     data = make_dataset(seed, user_count, evolving_mules)
+    events = {
+        key: data[key]
+        for key in ("auth_events", "beneficiaries", "transactions", "referrals")
+    }
     result = run_anomaly_baseline(
-        data,
+        events,
+        data["labels"],
         seed=seed,
         train_share=train_share,
         review_capacity=capacity,

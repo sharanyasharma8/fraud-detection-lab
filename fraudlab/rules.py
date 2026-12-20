@@ -11,6 +11,7 @@ RULES = [
     ("SHARED_DEVICE", 40, "Review linked accounts"),
     ("PASS_THROUGH", 60, "Review fund movement"),
     ("REVERSAL_RATIO", 55, "Hold rewards until settlement"),
+    ("REWARDED_REVERSAL", 60, "Hold rewards until settlement"),
     ("REFERRAL_CLUSTER", 70, "Review referral cluster"),
 ]
 
@@ -39,7 +40,10 @@ def score_transaction(features):
         reasons.append("PASS_THROUGH")
     if features.get("reversal_ratio", 0) >= 0.4:
         reasons.append("REVERSAL_RATIO")
+    if features.get("rewarded_payment_reversed"):
+        reasons.append("REWARDED_REVERSAL")
     if (features.get("referrals_24h", 0) >= 5
+            or features.get("referral_cluster_24h", 0) >= 5
             or features.get("referred_shares_device_with_referrer")):
         reasons.append("REFERRAL_CLUSTER")
 

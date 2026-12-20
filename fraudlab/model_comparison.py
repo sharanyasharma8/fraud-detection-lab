@@ -57,7 +57,6 @@ def compare_models(
     train_rows, train_ids = _features(train_events)
     test_rows, test_ids = _features(test_events)
     train_label_map = _label_map(train_labels, train_ids)
-    test_label_map = _label_map(test_labels, test_ids)
     train_y = [int(row["txn_id"] in train_label_map) for row in train_rows]
 
     positive_count = sum(train_y)
@@ -101,6 +100,8 @@ def compare_models(
         if result["decision"] in {"review", "hold", "block"}:
             rule_ranked.append((row["txn_id"], result["score"]))
     rule_ranked.sort(key=lambda item: (-item[1], item[0]))
+
+    test_label_map = _label_map(test_labels, test_ids)
 
     return {
         "training": {

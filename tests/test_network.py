@@ -26,6 +26,12 @@ def test_transfer_chain_is_detected_from_prior_events():
                 "device_id": "d3", "payee_key": "p3",
                 "counterparty_user_id": 4,
             },
+            {
+                "txn_id": "four", "ts": 400, "user_id": 4,
+                "txn_type": "upi_transfer", "amount": 12,
+                "device_id": "d4", "payee_key": "p4",
+                "counterparty_user_id": 5,
+            },
         ],
     }
     features = build_network_features(data)
@@ -34,11 +40,13 @@ def test_transfer_chain_is_detected_from_prior_events():
     assert features["two"]["network_transfer_links_30m"] == 1
     assert features["three"]["network_component_size"] == 3
     assert features["three"]["network_transfer_links_30m"] == 2
+    assert features["four"]["network_component_size"] == 4
+    assert features["four"]["network_transfer_links_30m"] == 3
     assert "COORDINATED_NETWORK" in score_transaction({
-        "txn_id": "three",
+        "txn_id": "four",
         "txn_type": "upi_transfer",
-        "network_component_size": features["three"]["network_component_size"],
-        "network_transfer_links_30m": features["three"]["network_transfer_links_30m"],
+        "network_component_size": features["four"]["network_component_size"],
+        "network_transfer_links_30m": features["four"]["network_transfer_links_30m"],
     })["reasons"]
 
 

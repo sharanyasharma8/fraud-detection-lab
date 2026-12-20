@@ -42,6 +42,25 @@ def test_rule_fires(updates, reason):
     assert reason in score_transaction(features)["reasons"]
 
 
+@pytest.mark.parametrize("updates,reason", [
+    ({"new_device_recent": False}, "NEW_DEVICE"),
+    ({"amount_ratio": 2.99}, "HIGH_AMOUNT"),
+    ({"failed_logins_24h": 2}, "FAILED_LOGINS"),
+    ({"cred_change_6h": False}, "CRED_CHANGE"),
+    ({"new_payee_24h": False}, "NEW_PAYEE"),
+    ({"new_device_recent": True, "cred_change_6h": False}, "ATO_SEQUENCE"),
+    ({"new_payee_24h": True, "velocity_1h": 3}, "PAYEE_VELOCITY"),
+    ({"shared_device_users": 3}, "SHARED_DEVICE"),
+    ({"pass_through_ratio": 0.699}, "PASS_THROUGH"),
+    ({"reversal_ratio": 0.399}, "REVERSAL_RATIO"),
+    ({"referrals_24h": 4}, "REFERRAL_CLUSTER"),
+])
+def test_rule_stays_silent_below_threshold(updates, reason):
+    features = base_features()
+    features.update(updates)
+    assert reason not in score_transaction(features)["reasons"]
+
+
 def test_known_device_password_reset_stays_below_review():
     features = base_features()
     features.update({"failed_logins_24h": 3, "cred_change_6h": True})

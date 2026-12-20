@@ -36,7 +36,7 @@ def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
     connection = connect(str(tmp_path / "test.db"))
     try:
         load_data(connection, data)
-        report_path = write_case_studies(connection, tmp_path / "case_studies.md")
+        report_path = write_case_studies(connection, tmp_path / "case_studies.md", seed)
         report = Path(report_path).read_text(encoding="utf-8")
         assert all(case["title"] in report for case in CASES)
         if seed == 19:

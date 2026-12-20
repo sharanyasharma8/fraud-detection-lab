@@ -114,3 +114,11 @@ def test_evolving_mule_chain_is_detected(tmp_path):
         if "COORDINATED_NETWORK" in row["reasons"]
     }
     assert labelled.issubset(detected)
+
+
+
+def test_base_pipeline_has_no_evolving_mule_labels():
+    data = make_dataset(19)
+    assert "evolving_mule_network" not in {
+        row["scenario"] for row in data["labels"]
+    }

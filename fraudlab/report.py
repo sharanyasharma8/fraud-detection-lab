@@ -38,6 +38,15 @@ CASES = [
         "challenge": "Verified distinct customers with independent payment activity would weaken this hypothesis; shared devices alone should not trigger an account block.",
     },
     {
+        "file": "evolving_mule_network.sql",
+        "title": "Evolving mule network",
+        "hypothesis": "A short chain of transfers across several accounts may indicate a coordinated mule ring.",
+        "alternative": "Legitimate marketplaces or multi-party payments can also produce transfer chains.",
+        "signals": "Distinct accounts, consecutive transfers, transaction direction and completion time.",
+        "control": "Queue connected accounts for a network investigation; do not block on connectivity alone.",
+        "challenge": "A known marketplace or business payment flow with stable counterparties would weaken this hypothesis.",
+    },
+    {
         "file": "new_payee_burst.sql",
         "title": "New-payee burst",
         "hypothesis": "Repeated payments to a newly added payee in a short period may indicate account misuse or payee abuse.",

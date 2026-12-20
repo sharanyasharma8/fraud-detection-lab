@@ -124,6 +124,12 @@ def test_evolving_mule_chain_is_detected(tmp_path):
         load_data(connection, data)
         query = (Path("sql") / "evolving_mule_network.sql").read_text(encoding="utf-8")
         assert connection.execute(query).fetchall()
+        report_path = write_case_studies(
+            connection, tmp_path / "case_studies-evolving.md", 19
+        )
+        report = Path(report_path).read_text(encoding="utf-8")
+        committed = Path("docs/case_studies-evolving.md").read_text(encoding="utf-8")
+        assert report == committed
     finally:
         connection.close()
 

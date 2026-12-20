@@ -20,7 +20,11 @@ def _rates(actual, predicted):
 def evaluate(transactions, detections, labels, review_capacity=50):
     label_map = {row["txn_id"]: row["scenario"] for row in labels}
     detection_map = {row["txn_id"]: row for row in detections}
-    ordered = sorted(detections, key=lambda row: row["score"], reverse=True)
+    ordered = sorted(
+        (row for row in detections if row["decision"] in {"review", "hold", "block"}),
+        key=lambda row: row["score"],
+        reverse=True,
+    )
     actual = [row["txn_id"] in label_map for row in transactions]
 
     flagged = [

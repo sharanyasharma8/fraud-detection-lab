@@ -17,6 +17,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - An optional evolving mule-ring scenario where devices and payees rotate across accounts.
 - A recent account graph linking shared devices, payees, referrals and account-to-account transfers. The coordinated-network rule requires at least four accounts, three distinct transfer links and a pass-through ratio from 0.25 to below 0.7 in the 30-minute window.
 - Legitimate edge cases such as shared family devices, password resets, second devices, large purchases and normal bulk payments.
+- Each baseline mule ring shares two devices across four accounts. Mule accounts also make small, unlabelled payments from personal devices.
 - Point-in-time behavioural features and a 30-minute account relationship graph.
 - Explainable risk scores with reason codes.
 - Allow, review, hold and block decisions with simulated controls.
@@ -108,7 +109,7 @@ All timestamps are Unix seconds. A transaction represents an outgoing activity b
 5. New-payee burst: repeated transfers to a recently added payee.
 6. Evolving mule ring: multi-account transfer chains with rotating devices and payees.
 
-Every query includes a hypothesis and a legitimate alternative explanation. Query results are used to generate docs/case_studies.md for the baseline run and docs/case_studies-evolving.md for the optional evolving-mule run.
+Every query includes a hypothesis, a legitimate alternative explanation and an explicit rule. Query results are used to generate docs/case_studies.md for the baseline run and docs/case_studies-evolving.md for the optional evolving-mule run.
 
 ## Evaluation
 

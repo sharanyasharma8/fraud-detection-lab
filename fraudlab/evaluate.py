@@ -18,12 +18,28 @@ def _rates(actual, predicted):
 
 
 def evaluate(transactions, detections, labels, review_capacity=50):
+    transaction_ids = [row["txn_id"] for row in transactions]
+    detection_ids = [row["txn_id"] for row in detections]
+    label_ids = [row["txn_id"] for row in labels]
+
+    if len(transaction_ids) != len(set(transaction_ids)):
+        raise ValueError("Transaction IDs must be unique")
+    if len(detection_ids) != len(set(detection_ids)):
+        raise ValueError("Detection IDs must be unique")
+    if set(transaction_ids) != set(detection_ids):
+        raise ValueError("Every transaction must have exactly one detection")
+    if len(label_ids) != len(set(label_ids)):
+        raise ValueError("Label IDs must be unique")
+    if not set(label_ids).issubset(transaction_ids):
+        raise ValueError("Labels must reference known transactions")
+    if review_capacity < 1:
+        raise ValueError("Review capacity must be positive")
+
     label_map = {row["txn_id"]: row["scenario"] for row in labels}
     detection_map = {row["txn_id"]: row for row in detections}
     ordered = sorted(
         (row for row in detections if row["decision"] in {"review", "hold", "block"}),
-        key=lambda row: row["score"],
-        reverse=True,
+        key=lambda row: (-row["score"], row["txn_id"]),
     )
     actual = [row["txn_id"] in label_map for row in transactions]
 

@@ -39,6 +39,9 @@ def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
         report_path = write_case_studies(connection, tmp_path / "case_studies.md")
         report = Path(report_path).read_text(encoding="utf-8")
         assert all(case["title"] in report for case in CASES)
+        if seed == 19:
+            committed = Path("docs/case_studies.md").read_text(encoding="utf-8")
+            assert report == committed
         for case in CASES:
             query = (Path("sql") / case["file"]).read_text(encoding="utf-8")
             assert connection.execute(query).fetchall()

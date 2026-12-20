@@ -1,6 +1,8 @@
 from collections import defaultdict
 from statistics import median
 
+from fraudlab.network import build_network_features
+
 SPEND_TYPES = {"pay", "upi_transfer", "bill_pay"}
 
 
@@ -203,5 +205,9 @@ def build_features(data):
             original = original_transactions.get(tx["ref_txn_id"])
             if original:
                 reversed_by_user[user_id].setdefault(original["txn_id"], ts)
+
+    network_features = build_network_features(data)
+    for row in results:
+        row.update(network_features[row["txn_id"]])
 
     return results

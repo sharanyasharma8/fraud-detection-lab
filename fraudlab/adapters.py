@@ -60,9 +60,14 @@ def map_payledger_rows(rows):
         if timestamp is None:
             raise ValueError("Event timestamp is required")
 
+        if "user_id" not in row or "amount" not in row:
+            raise ValueError("Event user_id and amount are required")
         amount = float(row["amount"])
         if amount <= 0:
             raise ValueError("Event amount must be positive")
+        original_id = row.get("ref_txn_id") or row.get("original_txn_id")
+        if txn_type == "reversal" and not original_id:
+            raise ValueError("Refund and reversal rows need the original payment ID")
 
         mapped[key] = {
             "txn_id": txn_id,
@@ -74,8 +79,7 @@ def map_payledger_rows(rows):
             "device_id": row.get("device_id"),
             "payee_key": row.get("payee_key") or row.get("beneficiary_id"),
             "counterparty_user_id": row.get("counterparty_user_id"),
-            "ref_txn_id": row.get("ref_txn_id") or row.get("original_txn_id")
-                          or (row.get("transaction_id") if txn_type == "reversal" else None),
+            "ref_txn_id": original_id,
             "referral_id": row.get("referral_id"),
         }
 

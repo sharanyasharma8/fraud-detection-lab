@@ -172,3 +172,58 @@ def test_rewarded_payment_reversal_is_detected():
     assert reversal["rewarded_payment_reversed"] is True
     result = apply_policy(score_transaction(reversal))
     assert result["decision"] == "hold"
+
+
+
+def test_same_timestamp_transactions_do_not_share_features():
+    data = {
+        "auth_events": [
+            {"ts": 100, "user_id": 1, "device_id": "new", "event_type": "login_ok"},
+        ],
+        "beneficiaries": [],
+        "referrals": [],
+        "transactions": [
+            {
+                "txn_id": "a", "ts": 100, "user_id": 1, "txn_type": "pay",
+                "amount": 100, "device_id": "new", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": None,
+            },
+            {
+                "txn_id": "b", "ts": 100, "user_id": 1, "txn_type": "pay",
+                "amount": 10_000, "device_id": "new", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": None,
+            },
+        ],
+    }
+    rows = build_features(data)
+    assert rows[0]["amount_ratio"] == 1.0
+    assert rows[1]["amount_ratio"] == 1.0
+    assert rows[1]["velocity_1h"] == 1
+    assert rows[1]["new_device_recent"] is False
+
+
+def test_same_timestamp_reward_does_not_precede_reversal():
+    data = {
+        "auth_events": [],
+        "beneficiaries": [],
+        "referrals": [],
+        "transactions": [
+            {
+                "txn_id": "payment", "ts": 100, "user_id": 1, "txn_type": "pay",
+                "amount": 500, "device_id": "d1", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": None,
+            },
+            {
+                "txn_id": "a_reward", "ts": 120, "user_id": 1, "txn_type": "reward_credit",
+                "amount": 5, "device_id": "d1", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": "payment",
+            },
+            {
+                "txn_id": "z_reversal", "ts": 120, "user_id": 1, "txn_type": "reversal",
+                "amount": 500, "device_id": "d1", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": "payment",
+            },
+        ],
+    }
+    rows = build_features(data)
+    assert rows[-1]["rewarded_payment_reversed"] is False

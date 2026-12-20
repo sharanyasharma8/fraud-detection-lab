@@ -9,6 +9,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Seeded synthetic activity for 500 baseline users plus 39 injected mule and referral accounts across 30 days.
 - Five baseline fraud patterns: account takeover, mule networks, reversal abuse, referral farming and new-payee bursts.
 - An optional evolving mule-ring scenario where devices and payees rotate across accounts.
+- A recent account graph linking shared devices, payees, referrals and account-to-account transfers.
 - Legitimate edge cases such as shared family devices, password resets, second devices, large purchases and normal bulk payments.
 - Point-in-time behavioural features and a 30-minute account relationship graph.
 - Explainable risk scores with reason codes.
@@ -36,7 +37,7 @@ To test the evolving mule-ring scenario:
 
     python -m fraudlab.cli run --seed 7 --eval-seed 19 --evolving-mules
 
-The command creates a SQLite database at data/fraud.db, writes query-backed case studies to docs/case_studies.md and prints development and held-out evaluation metrics as JSON. The default is 500 baseline users; --users increases the synthetic population and must be at least 238.
+The command creates a SQLite database at data/fraud.db, writes query-backed case studies to docs/case_studies.md and prints development and held-out evaluation metrics as JSON. The optional evolving-mule run tests whether a 30-minute account graph detects linked transfer chains that use different devices and payees. The default is 500 baseline users; --users increases the synthetic population and must be at least 238.
 
 Run the tests:
 
@@ -124,6 +125,7 @@ fraudlab/adapters.py contains a mapping template for payment, capture, refund an
       db.py
       evaluate.py
       features.py
+      network.py
       network.py
       generator.py
       policy.py

@@ -6,8 +6,9 @@ This experiment compares two supervised models with the current rule queue:
 - Gradient Boosting with balanced sample weights.
 - The v2 rule queue as a fixed baseline.
 
-Run it with:
+Install the model dependency and run it with:
 
+    python -m pip install -e ".[ml]"
     python -m fraudlab.cli models --train-seed 7 --test-seed 19
 
 The models are fitted on the labelled events from the training seed and scored on a separately generated evaluation seed. The evaluation labels are used only after scoring. Transaction IDs, user IDs and scenario labels are not model features. The feature builder computes behavioural values from events available before each transaction.

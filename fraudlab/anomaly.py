@@ -90,11 +90,11 @@ def _capacity_metrics(ranked, labels, test_count, capacity):
     }
 
 
-def run_anomaly_baseline(data, seed=19, train_share=0.4, review_capacity=50):
+def run_anomaly_baseline(events, labels, seed=19, train_share=0.4, review_capacity=50):
     if review_capacity < 1:
         raise ValueError("review_capacity must be positive")
 
-    features = build_features(data)
+    features = build_features(events)
     train_rows, test_rows, cutoff = _split_by_time(features, train_share)
 
     scaler = StandardScaler()
@@ -128,7 +128,7 @@ def run_anomaly_baseline(data, seed=19, train_share=0.4, review_capacity=50):
     test_ids = {row["txn_id"] for row in test_rows}
     test_labels = {
         row["txn_id"]: row["scenario"]
-        for row in data["labels"]
+        for row in labels
         if row["txn_id"] in test_ids
     }
 

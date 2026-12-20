@@ -64,6 +64,14 @@ def test_capture_inherits_payment_product_when_omitted():
     assert len(rows) == 1
     assert rows[0]["product"] == "upi"
 
+def test_capture_can_supply_a_product_missing_from_payment():
+    rows = map_payledger_rows([
+        payment(type="payment"),
+        payment(type="capture", id="capture-event-1", product="upi"),
+    ])
+    assert rows[0]["product"] == "upi"
+
+
 def test_capture_cannot_change_payment_owner_or_product():
     with pytest.raises(ValueError, match="user_id must match"):
         map_payledger_rows([

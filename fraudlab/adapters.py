@@ -255,10 +255,17 @@ def map_payledger_rows(rows, strict=True):
         explicit_products[key] = product_is_explicit
 
     for key, transaction in mapped.items():
-        if transaction["txn_type"] != "reversal" or explicit_products[key]:
+        if transaction["txn_type"] != "reversal":
             continue
         original = mapped.get(("spend", transaction["ref_txn_id"]))
-        if original is not None:
+        if original is None:
+            continue
+        if transaction["user_id"] != original["user_id"]:
+            raise ValueError("Refund user_id must match the original payment")
+        if explicit_products[key]:
+            if transaction["product"] != original["product"]:
+                raise ValueError("Refund product must match the original payment")
+        else:
             transaction["product"] = original["product"]
 
     result = sorted(mapped.values(), key=lambda row: (row["ts"], row["txn_id"]))

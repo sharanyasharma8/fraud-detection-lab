@@ -43,10 +43,13 @@ CREATE TABLE IF NOT EXISTS labels (
 );
 CREATE INDEX IF NOT EXISTS idx_auth_user_ts ON auth_events(user_id, ts);
 CREATE INDEX IF NOT EXISTS idx_auth_device ON auth_events(device_id);
+CREATE INDEX IF NOT EXISTS idx_auth_device_ts ON auth_events(device_id, ts);
 CREATE INDEX IF NOT EXISTS idx_beneficiary_user_payee ON beneficiaries(user_id, payee_key);
 CREATE INDEX IF NOT EXISTS idx_transactions_user_ts ON transactions(user_id, ts);
 CREATE INDEX IF NOT EXISTS idx_transactions_counterparty_ts ON transactions(counterparty_user_id, ts);
 CREATE INDEX IF NOT EXISTS idx_transactions_payee_ts ON transactions(user_id, payee_key, ts);
+CREATE INDEX IF NOT EXISTS idx_transactions_ref_txn ON transactions(ref_txn_id);
+CREATE INDEX IF NOT EXISTS idx_referrals_referrer_ts ON referrals(referrer_user_id, ts);
 """
 
 

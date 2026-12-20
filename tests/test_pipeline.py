@@ -65,6 +65,7 @@ def _assert_sql_coverage(case_file, rows, data):
     )
 
 
+@pytest.mark.parametrize("seed", [19, 23, 31])
 def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
     data = make_dataset(seed)
     features = build_features(data)

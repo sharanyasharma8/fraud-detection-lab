@@ -23,7 +23,10 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Allow, review, hold and block decisions with simulated controls.
 - Five core SQL investigations, plus an optional evolving-mule investigation and generated case studies.
 - Evaluation on separate seeds, including precision, recall, false-positive rate, scenario recall and customer friction.
+- Logistic Regression and Gradient Boosting comparisons trained on one generated seed and evaluated on a separate seed.
 - An optional Isolation Forest baseline with a chronological train/test split and comparison against the rules.
+- Versioned rule snapshots, including a comparison of the original rules with the coordinated-network rule on evolving mule activity.
+- Customer-friction counts by simulated control, including affected legitimate transactions, users and transaction value.
 
 ## Run it
 
@@ -52,7 +55,20 @@ Run the unsupervised anomaly baseline:
     python -m pip install -e ".[ml]"
     python -m fraudlab.cli anomaly --seed 19
 
-The anomaly baseline chooses a timestamp cutoff near the first 40% of transactions and evaluates on later transactions. Events sharing the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower. The model is fitted without fraud labels and its top 50 alerts are compared with the rule-based queue. See docs/ANOMALY.md for the measured comparison and its limitations.
+The anomaly baseline chooses a timestamp cutoff near the first 40% of transactions and evaluates on later transactions. Events sharing the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower. The model is fitted without fraud labels and its top 50 alerts are compared with the rule-based queue. See [docs/ANOMALY.md](docs/ANOMALY.md) for the measured comparison and its limitations.
+
+Run the supervised model comparison:
+
+    python -m pip install -e ".[ml]"
+    python -m fraudlab.cli models --train-seed 7 --test-seed 19
+
+This compares Logistic Regression and Gradient Boosting with the v2 rule queue. The models use labels from the training seed only; the separate evaluation seed is held out. See [docs/MODEL_COMPARISON.md](docs/MODEL_COMPARISON.md).
+
+Compare the rule versions:
+
+    python -m fraudlab.cli rules --seed 19
+
+This evaluates v1 and v2 on the same baseline and evolving-mule datasets. See [docs/RULE_VERSIONS.md](docs/RULE_VERSIONS.md).
 
 Run the tests:
 
@@ -118,7 +134,7 @@ The evaluator reports results at two decision levels:
 - Flagged: review, hold or block.
 - Actioned: hold or block.
 
-It also reports precision among the top 50 alerts, recall by scenario, value held or blocked, and the number of legitimate users who receive friction. The measured seed-19 baseline is recorded in docs/RESULTS.md.
+It also reports precision among the top 50 alerts, recall by scenario, value held or blocked, and the number of legitimate users who receive friction. Customer friction is broken down by control, with legitimate transaction, user and value counts. A transaction may receive more than one control, so per-control counts are not additive. The measured seed-19 baseline is recorded in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Important limitations
 
@@ -143,6 +159,8 @@ fraudlab/adapters.py maps finalized payment, capture, UPI transfer, bill payment
       features.py
       network.py
       anomaly.py
+      model_comparison.py
+      rule_comparison.py
       generator.py
       policy.py
       report.py

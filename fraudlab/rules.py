@@ -1,6 +1,6 @@
 SPEND_TYPES = {"pay", "upi_transfer", "bill_pay"}
 
-RULES = [
+RULES_V1 = (
     ("NEW_DEVICE", 15, "Step-up verification"),
     ("HIGH_AMOUNT", 15, "Review unusual amount"),
     ("FAILED_LOGINS", 10, "Verify account access"),
@@ -12,12 +12,27 @@ RULES = [
     ("PASS_THROUGH", 60, "Review fund movement"),
     ("REVERSAL_RATIO", 55, "Hold rewards until settlement"),
     ("REWARDED_REVERSAL", 60, "Review rewards credited before reversal"),
-    ("COORDINATED_NETWORK", 55, "Review linked transfer chain"),
     ("REFERRAL_CLUSTER", 70, "Review referral cluster"),
-]
+)
+
+RULES_V2 = RULES_V1 + (
+    ("COORDINATED_NETWORK", 55, "Review linked transfer chain"),
+)
+
+RULE_VERSIONS = {
+    "v1": RULES_V1,
+    "v2": RULES_V2,
+}
+RULES = RULES_V2
 
 
-def score_transaction(features):
+def score_transaction(features, version="v2"):
+    if not isinstance(version, str) or version not in RULE_VERSIONS:
+        raise ValueError("Unknown rule version")
+
+    rules = RULE_VERSIONS[version]
+    weights = {code: weight for code, weight, _ in rules}
+    controls = {code: control for code, _, control in rules}
     reasons = []
     is_spend = features.get("txn_type") in SPEND_TYPES
 
@@ -43,18 +58,21 @@ def score_transaction(features):
         reasons.append("REVERSAL_RATIO")
     if features.get("rewarded_payment_reversed"):
         reasons.append("REWARDED_REVERSAL")
-    if (is_spend
-            and features.get("network_component_size", 1) >= 4
-            and features.get("network_transfer_links_30m", 0) >= 3
-            and 0.25 <= features.get("pass_through_ratio", 0) < 0.7):
+    if (
+        "COORDINATED_NETWORK" in weights
+        and is_spend
+        and features.get("network_component_size", 1) >= 4
+        and features.get("network_transfer_links_30m", 0) >= 3
+        and 0.25 <= features.get("pass_through_ratio", 0) < 0.7
+    ):
         reasons.append("COORDINATED_NETWORK")
-    if (features.get("referrals_24h", 0) >= 5
-            or features.get("referral_cluster_24h", 0) >= 5
-            or features.get("referred_shares_device_with_referrer")):
+    if (
+        features.get("referrals_24h", 0) >= 5
+        or features.get("referral_cluster_24h", 0) >= 5
+        or features.get("referred_shares_device_with_referrer")
+    ):
         reasons.append("REFERRAL_CLUSTER")
 
-    weights = {code: weight for code, weight, _ in RULES}
-    controls = {code: control for code, _, control in RULES}
     score = min(100, sum(weights[code] for code in reasons))
     ordered = sorted(reasons, key=lambda code: weights[code], reverse=True)
     return {
@@ -62,4 +80,5 @@ def score_transaction(features):
         "score": score,
         "reasons": ordered,
         "controls": [controls[code] for code in ordered],
+        "rule_version": version,
     }

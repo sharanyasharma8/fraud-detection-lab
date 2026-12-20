@@ -1,3 +1,6 @@
+from collections import defaultdict
+
+
 def _rates(actual, predicted):
     true_positive = sum(a and p for a, p in zip(actual, predicted))
     false_positive = sum((not a) and p for a, p in zip(actual, predicted))
@@ -70,15 +73,48 @@ def evaluate(transactions, detections, labels, review_capacity=50):
     held_fraud = 0.0
     held_legit = 0.0
     friction_users = set()
+    control_stats = defaultdict(lambda: {
+        "legitimate_transactions": 0,
+        "legitimate_users": set(),
+        "legitimate_value": 0.0,
+        "fraud_transactions": 0,
+        "decisions": {"review": 0, "hold": 0, "block": 0},
+    })
+
     for tx in transactions:
-        result = detection_map[tx["txn_id"]]
-        if result["decision"] in {"review", "hold", "block"} and tx["txn_id"] not in label_map:
+        txn_id = tx["txn_id"]
+        result = detection_map[txn_id]
+        decision = result["decision"]
+        is_fraud = txn_id in label_map
+
+        if decision in {"review", "hold", "block"} and not is_fraud:
             friction_users.add(tx["user_id"])
-        if result["decision"] in {"hold", "block"}:
-            if tx["txn_id"] in label_map:
+        if decision in {"hold", "block"}:
+            if is_fraud:
                 held_fraud += tx["amount"]
             else:
                 held_legit += tx["amount"]
+
+        for control in result.get("controls", []):
+            stats = control_stats[control]
+            if is_fraud:
+                stats["fraud_transactions"] += 1
+            else:
+                stats["legitimate_transactions"] += 1
+                stats["legitimate_users"].add(tx["user_id"])
+                stats["legitimate_value"] += tx["amount"]
+                stats["decisions"][decision] += 1
+
+    friction_by_control = {
+        control: {
+            "legitimate_transactions": stats["legitimate_transactions"],
+            "legitimate_users": len(stats["legitimate_users"]),
+            "legitimate_value": round(stats["legitimate_value"], 2),
+            "fraud_transactions": stats["fraud_transactions"],
+            "decisions": stats["decisions"],
+        }
+        for control, stats in sorted(control_stats.items())
+    }
 
     return {
         "transactions": len(transactions),
@@ -93,4 +129,5 @@ def evaluate(transactions, detections, labels, review_capacity=50):
             "legitimate_value_held_or_blocked": round(held_legit, 2),
             "legitimate_users_with_friction": len(friction_users),
         },
+        "customer_friction_by_control": friction_by_control,
     }

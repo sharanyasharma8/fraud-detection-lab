@@ -12,6 +12,8 @@ The queries use event tables only and do not use evaluation labels.
 
 **Signals:** New device, credential-change timing, failed logins and time to first outgoing payment.
 
+**Rule:** Find a device with a successful login after a successful login from another device, then match a credential change and an outgoing payment within the query's one-hour windows.
+
 **Suggested control:** Step-up verification and a temporary restriction on newly added payees.
 
 **Query results:** 18 rows
@@ -33,6 +35,8 @@ The queries use event tables only and do not use evaluation labels.
 **Legitimate alternative:** A household, small business or shared terminal can create legitimate device overlap and regular fund movement.
 
 **Signals:** Inbound and outbound value, pass-through ratio and number of accounts per device.
+
+**Rule:** For each outgoing payment, compare prior 30-minute inbound funds with prior outbound funds plus the current payment. Return activity with a pass-through ratio of at least 0.7 when at least four users logged into the transaction device before it.
 
 **Suggested control:** Network review and a hold on suspicious outgoing movement.
 
@@ -56,6 +60,8 @@ The queries use event tables only and do not use evaluation labels.
 
 **Signals:** Payment count, reversal ratio and rewards credited before reversed payments.
 
+**Rule:** Return users with at least five spend payments and a reversal ratio of 0.4 or higher. For linked reversed payments, total rewards credited before the reversal.
+
 **Suggested control:** Review rewards credited before the reversal and hold future rewards until settlement.
 
 **Query results:** 4 rows
@@ -77,6 +83,8 @@ The queries use event tables only and do not use evaluation labels.
 
 **Signals:** Referral count in a two-hour window, shared devices and early activity by referred accounts.
 
+**Rule:** Return referrers with at least five referrals in a rolling two-hour window when a referred account logs in within two hours on a device that also has a successful login recorded for the referrer.
+
 **Suggested control:** Review the referral cluster before crediting rewards.
 
 **Query results:** 3 rows
@@ -96,6 +104,8 @@ The queries use event tables only and do not use evaluation labels.
 **Legitimate alternative:** Legitimate marketplaces or multi-party payments can also produce transfer chains.
 
 **Signals:** Distinct accounts, consecutive transfers, transaction direction and completion time.
+
+**Rule:** Match three consecutive account-to-account transfers along a four-account path. Each transfer must follow the previous transfer, the full path must finish within 30 minutes and no account may repeat.
 
 **Suggested control:** Queue connected accounts for a network investigation; do not block on connectivity alone.
 
@@ -118,6 +128,8 @@ The queries use event tables only and do not use evaluation labels.
 **Legitimate alternative:** A user may be making several legitimate transfers to a new merchant or person.
 
 **Signals:** Payee age, transfer count, total amount and time window.
+
+**Rule:** Group outgoing payments to a beneficiary added within the same one-hour window and return payees with at least four transfers.
 
 **Suggested control:** Rate limit the new payee and request step-up verification.
 

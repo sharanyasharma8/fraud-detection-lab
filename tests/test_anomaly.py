@@ -33,11 +33,20 @@ def test_feature_matrix_ignores_ids_and_labels():
 
 def test_anomaly_baseline_is_repeatable_and_uses_capacity():
     data = make_dataset(19)
-    first = run_anomaly_baseline(data, seed=19, review_capacity=30)
-    second = run_anomaly_baseline(data, seed=19, review_capacity=30)
+    events = {
+        key: data[key]
+        for key in ("auth_events", "beneficiaries", "transactions", "referrals")
+    }
+    first = run_anomaly_baseline(
+        events, data["labels"], seed=19, review_capacity=30
+    )
+    second = run_anomaly_baseline(
+        events, data["labels"], seed=19, review_capacity=30
+    )
 
     assert first == second
     assert first["labels_used_for_training"] is False
+    assert "labels" not in events
     assert first["training"]["end_ts"] < first["test"]["start_ts"]
     assert first["training"]["transactions"] + first["test"]["transactions"] == len(
         data["transactions"]
@@ -46,3 +55,17 @@ def test_anomaly_baseline_is_repeatable_and_uses_capacity():
     assert first["rules"]["alerts"] <= 30
     assert "precision_at_capacity" in first["anomaly_model"]
     assert "scenario_recall_at_capacity" in first["anomaly_model"]
+
+
+
+def test_anomaly_ranking_does_not_receive_labels():
+    data = make_dataset(19)
+    events = {
+        key: data[key]
+        for key in ("auth_events", "beneficiaries", "transactions", "referrals")
+    }
+    result = run_anomaly_baseline(
+        events, [], seed=19, review_capacity=10
+    )
+    assert result["test"]["fraud_transactions"] == 0
+    assert result["anomaly_model"]["alerts"] == 10

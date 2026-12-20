@@ -4,6 +4,12 @@ A cross-product fraud investigation and prevention system built with Python, SQL
 
 The project studies suspicious behaviour across payments, UPI transfers, card bill payments, account activity and rewards. It creates a reproducible synthetic dataset, investigates attack patterns with SQL, scores transactions with explainable rules and simulates prevention decisions.
 
+## Project summary
+
+- Built a synthetic event pipeline across payments, UPI transfers, card bill payments and rewards, linking activity through login, device, payee and referral relationships. Modelled five abuse patterns: account takeover, mule rings, reversal abuse, referral farming and new-payee bursts.
+- Developed five core SQL investigations, point-in-time behavioural features and a label-isolated, reason-coded rules engine. It assigns allow, review, hold or block decisions with simulated step-up authentication, payee restrictions, transfer rate limits and reward holds.
+- Evaluated on held-out seeds using precision, recall, false-positive rate, per-scenario detection and legitimate-customer impact.
+
 ## What it includes
 
 - Seeded synthetic activity for 500 baseline users plus 39 injected mule and referral accounts across 30 days.
@@ -14,7 +20,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Point-in-time behavioural features and a 30-minute account relationship graph.
 - Explainable risk scores with reason codes.
 - Allow, review, hold and block decisions with simulated controls.
-- Six SQL investigations and generated case studies.
+- Five core SQL investigations, plus an optional evolving-mule investigation and generated case studies.
 - Evaluation on separate seeds, including precision, recall, false-positive rate, scenario recall and customer friction.
 - An optional Isolation Forest baseline with a chronological train/test split and comparison against the rules.
 

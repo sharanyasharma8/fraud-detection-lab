@@ -14,7 +14,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Point-in-time behavioural features and a 30-minute account relationship graph.
 - Explainable risk scores with reason codes.
 - Allow, review, hold and block decisions with simulated controls.
-- Five SQL investigations and generated case studies.
+- Six SQL investigations and generated case studies.
 - Evaluation on a separate seed, including precision, recall, false-positive rate, scenario recall and customer friction.
 
 ## Run it
@@ -125,7 +125,6 @@ fraudlab/adapters.py contains a mapping template for payment, capture, refund an
       db.py
       evaluate.py
       features.py
-      network.py
       network.py
       generator.py
       policy.py

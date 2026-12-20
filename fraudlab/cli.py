@@ -12,8 +12,13 @@ from fraudlab.rules import score_transaction
 
 def run(seed, eval_seed, db_path, report_path):
     development = make_dataset(seed)
-    for row in build_features(development):
-        score_transaction(row)
+    development_features = build_features(development)
+    development_detections = [
+        apply_policy(score_transaction(row)) for row in development_features
+    ]
+    development_metrics = evaluate(
+        development["transactions"], development_detections, development["labels"]
+    )
 
     data = make_dataset(eval_seed)
     features = build_features(data)
@@ -29,8 +34,9 @@ def run(seed, eval_seed, db_path, report_path):
 
     print(json.dumps({
         "development_seed": seed,
+        "development_metrics": development_metrics,
         "evaluation_seed": eval_seed,
-        "metrics": metrics,
+        "held_out_metrics": metrics,
         "database": db_path,
         "case_studies": report_path,
     }, indent=2))

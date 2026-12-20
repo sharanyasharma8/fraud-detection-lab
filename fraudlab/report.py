@@ -23,7 +23,7 @@ CASES = [
         "hypothesis": "Repeated reversals after reward credit may indicate exploitation of payment and reward timing.",
         "alternative": "A merchant issue or unstable payment method can cause repeated genuine reversals.",
         "signals": "Payment count, reversal ratio and rewards associated with reversed payments.",
-        "control": "Hold reward credit until payment settlement is final.",
+        "control": "Review rewards credited before the reversal and hold future rewards until settlement.",
     },
     {
         "file": "referral_farming.sql",

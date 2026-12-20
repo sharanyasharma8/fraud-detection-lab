@@ -37,8 +37,11 @@
 - Features are computed in transaction-time order using earlier events only.
 - The account graph uses relationships from the prior 30 minutes; same-timestamp and future events are excluded.
 - The coordinated-network rule requires a component of at least three accounts and at least two recent account-to-account transfers.
+- The account graph uses relationships from the prior 30 minutes; same-timestamp and future events are excluded.
+- The coordinated-network rule requires a component of at least three accounts and at least two recent account-to-account transfers.
 - A fixed seed reproduces the same users, events and labels.
 - The policy engine simulates controls. It does not connect to payment rails.
+- The evolving mule scenario uses unique devices and payees and a short chain of account-to-account transfers.
 - The evolving mule scenario uses unique devices and payees and a short chain of account-to-account transfers.
 
 ## Main tables

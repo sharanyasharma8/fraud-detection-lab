@@ -37,7 +37,7 @@ CASES = [
         "hypothesis": "A burst of referrals sharing devices within two hours may indicate incentive farming.",
         "alternative": "A family or shared device can be used by several genuine customers.",
         "signals": "Referral count in a two-hour window, shared devices and early activity by referred accounts.",
-        "rule": "Return referrers with at least five referrals in a rolling two-hour window when referred accounts share a successful-login device with the referrer within two hours of referral.",
+        "rule": "Return referrers with at least five referrals in a rolling two-hour window when a referred account logs in within two hours on a device that also has a successful login recorded for the referrer.",
         "control": "Review the referral cluster before crediting rewards.",
         "challenge": "Verified distinct customers with independent payment activity would weaken this hypothesis; shared devices alone should not trigger an account block.",
     },

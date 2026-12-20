@@ -32,6 +32,7 @@ def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
     assert metrics["scenario_recall"]["referral_farming"] == 1.0
     assert metrics["scenario_recall"]["new_payee_burst"] == 0.5
     assert metrics["scenario_recall"]["reversal_abuse"] >= 0.65
+    assert metrics["flagged"]["false_positive_rate"] < 0.02
 
     connection = connect(str(tmp_path / "test.db"))
     try:
@@ -44,7 +45,9 @@ def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
             assert report == committed
         for case in CASES:
             query = (Path("sql") / case["file"]).read_text(encoding="utf-8")
-            assert connection.execute(query).fetchall()
+            rows = connection.execute(query).fetchall()
+            if case["file"] != "evolving_mule_network.sql":
+                assert rows
     finally:
         connection.close()
 
@@ -95,3 +98,45 @@ def test_mule_query_uses_only_prior_device_history(tmp_path):
         assert rows == []
     finally:
         connection.close()
+
+
+
+def test_evolving_mule_chain_is_detected(tmp_path):
+    data = make_dataset(19, evolving_mules=True)
+    features = build_features(data)
+    detections = [apply_policy(score_transaction(row)) for row in features]
+    metrics = evaluate(data["transactions"], detections, data["labels"])
+
+    assert metrics["scenario_recall"]["evolving_mule_network"] == 1.0
+    labelled = {
+        row["txn_id"] for row in data["labels"]
+        if row["scenario"] == "evolving_mule_network"
+    }
+    assert len(labelled) == 6
+    detected = {
+        row["txn_id"] for row in detections
+        if "COORDINATED_NETWORK" in row["reasons"]
+    }
+    assert labelled.issubset(detected)
+
+    connection = connect(str(tmp_path / "evolving.db"))
+    try:
+        load_data(connection, data)
+        query = (Path("sql") / "evolving_mule_network.sql").read_text(encoding="utf-8")
+        assert connection.execute(query).fetchall()
+        report_path = write_case_studies(
+            connection, tmp_path / "case_studies-evolving.md", 19
+        )
+        report = Path(report_path).read_text(encoding="utf-8")
+        committed = Path("docs/case_studies-evolving.md").read_text(encoding="utf-8")
+        assert report == committed
+    finally:
+        connection.close()
+
+
+
+def test_base_pipeline_has_no_evolving_mule_labels():
+    data = make_dataset(19)
+    assert "evolving_mule_network" not in {
+        row["scenario"] for row in data["labels"]
+    }

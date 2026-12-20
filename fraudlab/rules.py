@@ -12,6 +12,7 @@ RULES = [
     ("PASS_THROUGH", 60, "Review fund movement"),
     ("REVERSAL_RATIO", 55, "Hold rewards until settlement"),
     ("REWARDED_REVERSAL", 60, "Review rewards credited before reversal"),
+    ("COORDINATED_NETWORK", 55, "Review linked transfer chain"),
     ("REFERRAL_CLUSTER", 70, "Review referral cluster"),
 ]
 
@@ -42,6 +43,11 @@ def score_transaction(features):
         reasons.append("REVERSAL_RATIO")
     if features.get("rewarded_payment_reversed"):
         reasons.append("REWARDED_REVERSAL")
+    if (is_spend
+            and features.get("network_component_size", 1) >= 4
+            and features.get("network_transfer_links_30m", 0) >= 3
+            and 0.25 <= features.get("pass_through_ratio", 0) < 0.7):
+        reasons.append("COORDINATED_NETWORK")
     if (features.get("referrals_24h", 0) >= 5
             or features.get("referral_cluster_24h", 0) >= 5
             or features.get("referred_shares_device_with_referrer")):

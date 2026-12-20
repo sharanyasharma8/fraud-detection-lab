@@ -8,31 +8,38 @@
        SQLite event tables
           /         \
          v           v
-    SQL queries   Point-in-time features
-         |           |
-         v           v
-    Case studies   Explainable rules
-                       |
-                       v
-                   Risk score
-                       |
-                       v
-                  Policy engine
-             allow / review / hold / block
-                       |
-                       v
-                    Evaluator
-                       ^
-                       |
-                Evaluation labels
+    SQL investigations   Point-in-time features
+         |                      |
+         v                      v
+    Case studies          Recent account graph
+                                 |
+                                 v
+                           Explainable rules
+                                 |
+                                 v
+                             Risk score
+                                 |
+                                 v
+                            Policy engine
+                       allow / review / hold / block
+                                 |
+                                 v
+                              Evaluator
+                                  ^
+                                  |
+                           Evaluation labels
 
 ## Boundaries
 
 - Labels are kept in a separate table and are only read by the evaluator.
 - SQL investigations and the rule engine do not read evaluation labels.
-- Features are computed in transaction-time order using earlier events only.
+- Features use earlier events only. Events at the same timestamp and future events are excluded.
+- The account graph uses relationships from the prior 30 minutes.
+- Graph edges connect accounts through devices, payees, referrals and transfers.
+- The coordinated-network rule requires at least four linked accounts, at least three distinct account-to-account transfer pairs and a current pass-through ratio from 0.25 to below 0.7.
 - A fixed seed reproduces the same users, events and labels.
 - The policy engine simulates controls. It does not connect to payment rails.
+- The optional evolving-mule scenario uses unique devices and payees and a short chain of account-to-account transfers.
 
 ## Main tables
 
@@ -58,4 +65,4 @@ A decision includes the reasons that contributed to the score and the simulated 
 
 ## Limitations
 
-The generator and rules are designed together. Use different seeds for development and held-out evaluation, and describe results as a check of the designed scenarios rather than real-world fraud performance. The current mule investigation focuses on outgoing activity from mule accounts and does not attempt to identify victims.
+The generator and rules are designed together. Use different seeds for development and held-out evaluation, and describe results as a check of the designed scenarios rather than real-world fraud performance. The baseline mule investigation focuses on outgoing activity from mule accounts and does not attempt to identify victims. The evolving-mule scenario is deliberately constructed and is not independent real-world validation.

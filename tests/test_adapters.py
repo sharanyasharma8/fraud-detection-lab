@@ -61,6 +61,28 @@ def test_capture_takes_precedence_even_when_it_arrives_first():
     assert rows[0]["ts"] == _timestamp("2025-01-01T00:00:00+00:00")
 
 
+def test_capture_inherits_payment_product_when_omitted():
+    rows = map_payledger_rows([
+        payment(type="payment", product="upi"),
+        payment(type="capture", id="capture-event-1", product=None),
+    ])
+    assert len(rows) == 1
+    assert rows[0]["product"] == "upi"
+
+
+def test_capture_cannot_change_payment_owner_or_product():
+    with pytest.raises(ValueError, match="user_id must match"):
+        map_payledger_rows([
+            payment(type="payment"),
+            payment(type="capture", id="capture-event-1", user_id=9),
+        ])
+    with pytest.raises(ValueError, match="product must match"):
+        map_payledger_rows([
+            payment(type="payment", product="upi"),
+            payment(type="capture", id="capture-event-1", product="payments"),
+        ])
+
+
 def test_exact_duplicate_events_are_ignored():
     row = payment()
     assert map_payledger_rows([row, dict(row)]) == map_payledger_rows([row])

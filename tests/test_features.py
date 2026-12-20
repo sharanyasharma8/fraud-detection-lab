@@ -80,3 +80,29 @@ def test_inbound_and_outbound_are_point_in_time():
     rows = build_features(data)
     assert rows[1]["inbound_30m"] == 1000
     assert rows[1]["pass_through_ratio"] == 0.9
+
+
+
+def test_shared_family_device_is_not_flagged():
+    from fraudlab.policy import apply_policy
+    from fraudlab.rules import score_transaction
+
+    data = {
+        "auth_events": [
+            {"ts": 100, "user_id": 1, "device_id": "family", "event_type": "login_ok"},
+            {"ts": 110, "user_id": 2, "device_id": "family", "event_type": "login_ok"},
+        ],
+        "beneficiaries": [],
+        "referrals": [],
+        "transactions": [
+            {
+                "txn_id": "one", "ts": 200, "user_id": 1, "txn_type": "pay",
+                "amount": 300, "device_id": "family", "payee_key": "p1",
+                "counterparty_user_id": None, "ref_txn_id": None,
+            },
+        ],
+    }
+    feature = build_features(data)[0]
+    result = apply_policy(score_transaction(feature))
+    assert feature["shared_device_users"] == 2
+    assert result["decision"] == "allow"

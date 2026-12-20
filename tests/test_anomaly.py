@@ -25,6 +25,23 @@ def test_time_split_has_no_timestamp_overlap():
     assert min(row["ts"] for row in test) >= cutoff
 
 
+def test_time_split_keeps_equal_timestamps_together():
+    rows = [
+        {"ts": 1, "txn_id": "one"},
+        {"ts": 2, "txn_id": "two"},
+        {"ts": 2, "txn_id": "three"},
+        {"ts": 2, "txn_id": "four"},
+        {"ts": 3, "txn_id": "five"},
+        {"ts": 4, "txn_id": "six"},
+    ]
+    train, test, cutoff = _split_by_time(rows, 0.5)
+
+    assert cutoff == 2
+    assert {row["ts"] for row in train} == {1}
+    assert {row["ts"] for row in test} == {2, 3, 4}
+    assert len(train) + len(test) == len(rows)
+
+
 def test_time_split_rejects_invalid_shares():
     rows = [{"ts": 1, "txn_id": "one"}, {"ts": 2, "txn_id": "two"}]
     for value in (0, 1, float("nan"), float("inf"), True):
@@ -125,6 +142,17 @@ def test_labels_reject_unknown_transaction_ids():
     }]
 
     with pytest.raises(ValueError, match="known transactions"):
+        run_anomaly_baseline(_event_bundle(data), labels, seed=19)
+
+
+def test_labels_reject_unhashable_transaction_ids():
+    data = make_dataset(19)
+    labels = [{
+        "txn_id": ["not", "hashable"],
+        "scenario": "invalid",
+    }]
+
+    with pytest.raises(ValueError, match="hashable"):
         run_anomaly_baseline(_event_bundle(data), labels, seed=19)
 
 

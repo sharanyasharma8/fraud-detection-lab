@@ -2,7 +2,7 @@ import random
 
 BASE_TS = 1_735_689_600
 DAY = 86_400
-def make_dataset(seed=7, user_count=500):
+def make_dataset(seed=7, user_count=500, evolving_mules=False):
     if user_count < 238:
         raise ValueError("user_count must be at least 238")
     rng = random.Random(seed)
@@ -231,6 +231,47 @@ def make_dataset(seed=7, user_count=500):
                 "txn_id": tx["txn_id"], "user_id": tx["user_id"],
                 "scenario": "referral_farming",
             }
+
+    # Evolving mule rings
+    if evolving_mules:
+        for ring in range(3):
+            members = list(range(next_user, next_user + 4))
+            next_user += 4
+            base = BASE_TS + 28 * DAY + ring * 3_600
+            devices = {
+                user_id: f"evolved_device_{user_id}" for user_id in members
+            }
+            for user_id in members:
+                data["users"].append({
+                    "user_id": user_id, "signup_ts": base - 120,
+                })
+                add_auth(base - 60, user_id, devices[user_id], "login_ok")
+
+            victim_id = 1 + ring
+            balance = 6_000.0
+            add_tx(
+                base, victim_id, "upi", "upi_transfer", balance,
+                device_map[victim_id], f"evolved_in_{members[0]}",
+                members[0],
+            )
+
+            for index in range(3):
+                amount = round(balance * 0.55, 2)
+                scenario = "evolving_mule_network" if index >= 1 else None
+                add_tx(
+                    base + 120 + index * 300,
+                    members[index], "upi", "upi_transfer", amount,
+                    devices[members[index]], f"evolved_route_{members[index]}",
+                    members[index + 1], scenario=scenario,
+                )
+                balance = amount
+
+            add_tx(
+                base + 1_020, members[-1], "upi", "upi_transfer",
+                round(balance * 0.55, 2), devices[members[-1]],
+                f"evolved_cashout_{members[-1]}",
+                scenario="evolving_mule_network",
+            )
 
     # New-payee bursts
     for user_id in range(230, min(238, user_count) + 1):

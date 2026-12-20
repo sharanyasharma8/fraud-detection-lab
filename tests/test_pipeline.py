@@ -52,7 +52,6 @@ def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
         connection.close()
 
 
-
 def test_cli_rejects_same_development_and_evaluation_seed(tmp_path):
     import pytest
     from fraudlab.cli import run
@@ -100,7 +99,6 @@ def test_mule_query_uses_only_prior_device_history(tmp_path):
         connection.close()
 
 
-
 def test_evolving_mule_chain_is_detected(tmp_path):
     data = make_dataset(19, evolving_mules=True)
     features = build_features(data)
@@ -132,7 +130,6 @@ def test_evolving_mule_chain_is_detected(tmp_path):
         assert report == committed
     finally:
         connection.close()
-
 
 
 def test_base_pipeline_has_no_evolving_mule_labels():

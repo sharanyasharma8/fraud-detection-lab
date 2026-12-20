@@ -2,10 +2,9 @@ import random
 
 BASE_TS = 1_735_689_600
 DAY = 86_400
-SPEND_TYPES = {"pay", "upi_transfer", "bill_pay"}
-
-
 def make_dataset(seed=7, user_count=500):
+    if user_count < 238:
+        raise ValueError("user_count must be at least 238")
     rng = random.Random(seed)
     data = {
         "users": [],
@@ -190,7 +189,7 @@ def make_dataset(seed=7, user_count=500):
         for member_index, user_id in enumerate(members):
             for index in range(3):
                 ts = BASE_TS + 25 * DAY + index * 1_200 + member_index * 30
-                victim_id = 400 + (ring * 4 + member_index + index) % max(1, user_count - 399)
+                victim_id = 1 + (ring * 4 + member_index + index) % user_count
                 inbound = 2_000 + 200 * index
                 add_tx(ts, victim_id, "upi", "upi_transfer", inbound,
                        device_map.get(victim_id, f"device_{victim_id}_1"),

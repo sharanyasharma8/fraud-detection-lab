@@ -11,7 +11,60 @@ from fraudlab.report import CASES, write_case_studies
 from fraudlab.rules import score_transaction
 
 
-@pytest.mark.parametrize("seed", [19, 23, 31])
+def _assert_sql_coverage(case_file, rows, data):
+    scenario_labels = {
+        scenario: [row for row in data["labels"] if row["scenario"] == scenario]
+        for scenario in {
+            "account_takeover",
+            "mule_network",
+            "reversal_abuse",
+            "referral_farming",
+            "new_payee_burst",
+        }
+    }
+    transactions = {row["txn_id"]: row for row in data["transactions"]}
+
+    if case_file == "account_takeover.sql":
+        expected = {row["txn_id"] for row in scenario_labels["account_takeover"]}
+        actual = {row["txn_id"] for row in rows}
+        max_legitimate_rows = 0
+    elif case_file == "mule_network.sql":
+        expected = {row["txn_id"] for row in scenario_labels["mule_network"]}
+        actual = {row["txn_id"] for row in rows}
+        max_legitimate_rows = 0
+    elif case_file == "reversal_abuse.sql":
+        expected = {row["user_id"] for row in scenario_labels["reversal_abuse"]}
+        actual = {row["user_id"] for row in rows}
+        max_legitimate_rows = 1
+    elif case_file == "referral_farming.sql":
+        referred_users = {
+            row["user_id"] for row in scenario_labels["referral_farming"]
+        }
+        expected = {
+            row["referrer_user_id"] for row in data["referrals"]
+            if row["referred_user_id"] in referred_users
+        }
+        actual = {row["referrer_user_id"] for row in rows}
+        max_legitimate_rows = 0
+    elif case_file == "new_payee_burst.sql":
+        expected = {
+            (transactions[row["txn_id"]]["user_id"],
+             transactions[row["txn_id"]]["payee_key"])
+            for row in scenario_labels["new_payee_burst"]
+        }
+        actual = {(row["user_id"], row["payee_key"]) for row in rows}
+        max_legitimate_rows = 0
+    else:
+        raise AssertionError(f"No coverage contract for {case_file}")
+
+    assert expected.issubset(actual), (
+        f"{case_file} missed expected entities: {expected - actual}"
+    )
+    assert len(actual - expected) <= max_legitimate_rows, (
+        f"{case_file} returned too many legitimate entities: {actual - expected}"
+    )
+
+
 def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
     data = make_dataset(seed)
     features = build_features(data)
@@ -46,8 +99,10 @@ def test_seeded_pipeline_and_sql_cases(tmp_path, seed):
         for case in CASES:
             query = (Path("sql") / case["file"]).read_text(encoding="utf-8")
             rows = connection.execute(query).fetchall()
+            assert "labels" not in query.lower()
             if case["file"] != "evolving_mule_network.sql":
                 assert rows
+                _assert_sql_coverage(case["file"], rows, data)
     finally:
         connection.close()
 
@@ -121,7 +176,25 @@ def test_evolving_mule_chain_is_detected(tmp_path):
     try:
         load_data(connection, data)
         query = (Path("sql") / "evolving_mule_network.sql").read_text(encoding="utf-8")
-        assert connection.execute(query).fetchall()
+        assert "labels" not in query.lower()
+        rows = connection.execute(query).fetchall()
+        assert rows
+        labelled_ids = {
+            row["txn_id"] for row in data["labels"]
+            if row["scenario"] == "evolving_mule_network"
+        }
+        returned_ids = {
+            row[column]
+            for row in rows
+            for column in ("first_txn", "second_txn", "third_txn")
+        }
+        assert labelled_ids.issubset(returned_ids)
+        assert all(
+            labelled_ids.intersection({
+                row["first_txn"], row["second_txn"], row["third_txn"],
+            })
+            for row in rows
+        )
         report_path = write_case_studies(
             connection, tmp_path / "case_studies-evolving.md", 19
         )

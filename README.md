@@ -9,7 +9,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Seeded synthetic activity for 500 baseline users plus 39 injected mule and referral accounts across 30 days.
 - Five baseline fraud patterns: account takeover, mule networks, reversal abuse, referral farming and new-payee bursts.
 - An optional evolving mule-ring scenario where devices and payees rotate across accounts.
-- A recent account graph linking shared devices, payees, referrals and account-to-account transfers.
+- A recent account graph linking shared devices, payees, referrals and account-to-account transfers. The coordinated-network rule requires at least four accounts and three recent transfers in the 30-minute window.
 - Legitimate edge cases such as shared family devices, password resets, second devices, large purchases and normal bulk payments.
 - Point-in-time behavioural features and a 30-minute account relationship graph.
 - Explainable risk scores with reason codes.

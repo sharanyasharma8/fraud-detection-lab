@@ -89,7 +89,6 @@ The queries use event tables only and do not use evaluation labels.
 
 **What would change the hypothesis:** Verified distinct customers with independent payment activity would weaken this hypothesis; shared devices alone should not trigger an account block.
 
-
 ## Evolving mule network
 
 **Hypothesis:** A short chain of transfers across several accounts may indicate a coordinated mule ring.

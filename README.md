@@ -15,7 +15,8 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Explainable risk scores with reason codes.
 - Allow, review, hold and block decisions with simulated controls.
 - Six SQL investigations and generated case studies.
-- Evaluation on a separate seed, including precision, recall, false-positive rate, scenario recall and customer friction.
+- Evaluation on separate seeds, including precision, recall, false-positive rate, scenario recall and customer friction.
+- An optional Isolation Forest baseline with a chronological train/test split and comparison against the rules.
 
 ## Run it
 
@@ -39,8 +40,16 @@ To test the evolving mule-ring scenario:
 
 The command creates a SQLite database at data/fraud.db, writes query-backed case studies to docs/case_studies.md and prints development and held-out evaluation metrics as JSON. Use separate --db and --report paths for optional runs so they do not replace the baseline artifacts. The optional evolving-mule run tests whether a 30-minute account graph detects linked transfer chains that use different devices and payees. The default is 500 baseline users; --users increases the synthetic population and must be at least 238.
 
+Run the unsupervised anomaly baseline:
+
+    python -m pip install -e ".[ml]"
+    python -m fraudlab.cli anomaly --seed 19
+
+The anomaly baseline chooses a timestamp cutoff near the first 40% of transactions and evaluates on later transactions. Events sharing the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower. The model is fitted without fraud labels and its top 50 alerts are compared with the rule-based queue. See docs/ANOMALY.md for the measured comparison and its limitations.
+
 Run the tests:
 
+    python -m pip install -e ".[dev,ml]"
     pytest
 
 Use a different development seed when inspecting or changing rule weights. Report results only from a separate held-out seed. The CLI evaluates the seed passed through --eval-seed; it does not automatically tune thresholds.
@@ -126,6 +135,7 @@ fraudlab/adapters.py contains a mapping template for payment, capture, refund an
       evaluate.py
       features.py
       network.py
+      anomaly.py
       generator.py
       policy.py
       report.py

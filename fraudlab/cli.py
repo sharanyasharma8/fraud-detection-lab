@@ -45,6 +45,25 @@ def run(seed, eval_seed, db_path, report_path, user_count=500, evolving_mules=Fa
     return metrics
 
 
+def run_anomaly(seed, user_count, train_share, capacity, evolving_mules):
+    from fraudlab.anomaly import run_anomaly_baseline
+
+    data = make_dataset(seed, user_count, evolving_mules)
+    events = {
+        key: data[key]
+        for key in ("auth_events", "beneficiaries", "transactions", "referrals")
+    }
+    result = run_anomaly_baseline(
+        events,
+        data["labels"],
+        seed=seed,
+        train_share=train_share,
+        review_capacity=capacity,
+    )
+    print(json.dumps(result, indent=2))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run the fraud detection lab")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -55,9 +74,22 @@ def main():
     run_parser.add_argument("--evolving-mules", action="store_true")
     run_parser.add_argument("--db", default="data/fraud.db")
     run_parser.add_argument("--report", default="docs/case_studies.md")
+    anomaly_parser = commands.add_parser(
+        "anomaly", help="Compare an unsupervised anomaly baseline with the rules"
+    )
+    anomaly_parser.add_argument("--seed", type=int, default=19)
+    anomaly_parser.add_argument("--users", type=int, default=500)
+    anomaly_parser.add_argument("--train-share", type=float, default=0.4)
+    anomaly_parser.add_argument("--capacity", type=int, default=50)
+    anomaly_parser.add_argument("--evolving-mules", action="store_true")
     args = parser.parse_args()
 
-    if args.command == "run":
+    if args.command == "anomaly":
+        run_anomaly(
+            args.seed, args.users, args.train_share,
+            args.capacity, args.evolving_mules,
+        )
+    elif args.command == "run":
         run(
             args.seed, args.eval_seed, args.db, args.report,
             args.users, args.evolving_mules,

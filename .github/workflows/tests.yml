@@ -5,15 +5,23 @@ on:
     branches: [main, "build/*", "feature/*"]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.11"
-      - run: python -m pip install -e ".[dev]"
+      - run: python -m pip install -e ".[dev,ml]"
       - run: python -m fraudlab.cli run --seed 7 --eval-seed 19 --report docs/case_studies-run.md
       - run: python -m fraudlab.cli run --seed 7 --eval-seed 23 --db data/fraud-23.db --report docs/case_studies-23.md
       - run: python -m fraudlab.cli run --seed 7 --eval-seed 31 --db data/fraud-31.db --report docs/case_studies-31.md
@@ -21,4 +29,9 @@ jobs:
       - run: python -m fraudlab.cli run --seed 7 --eval-seed 19 --evolving-mules --db data/fraud-evolving.db --report docs/case_studies-evolving-run.md
       - run: cat docs/case_studies-evolving-run.md
       - run: cat docs/case_studies-run.md
+      - run: python -m fraudlab.cli anomaly --seed 19
+      - run: python -m fraudlab.cli anomaly --seed 23
+      - run: python -m fraudlab.cli anomaly --seed 31
+      - run: python -m fraudlab.cli anomaly --seed 19 --evolving-mules
+      - run: python -m fraudlab.cli anomaly --seed 19 --users 1500
       - run: pytest

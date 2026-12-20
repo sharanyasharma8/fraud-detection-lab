@@ -2,10 +2,14 @@
 
 ## Data flow
 
-    Synthetic event generator
-              |
-              v
-       SQLite event tables
+    Synthetic event generator       PayLedger event adapter
+              |                              |
+              |                       Unified transaction rows
+              |                              |
+              +------------------------------+
+                             |
+                             v
+                     SQLite event tables
           /         \
          v           v
     SQL investigations   Point-in-time features
@@ -48,6 +52,7 @@
 - The account graph uses relationships from the prior 30 minutes.
 - Graph edges connect accounts through devices, payees, referrals and transfers.
 - The coordinated-network rule requires at least four linked accounts, at least three distinct account-to-account transfer pairs and a current pass-through ratio from 0.25 to below 0.7.
+- The PayLedger adapter validates finalized lifecycle events and maps them to the transaction schema. Its tested input contract is documented in docs/PAYLEDGER_ADAPTER.md; the production PayLedger schema has not been verified.
 - A fixed seed reproduces the same users, events and labels.
 - The policy engine simulates controls. It does not connect to payment rails.
 - The optional evolving-mule scenario uses unique devices and payees and a short chain of account-to-account transfers.

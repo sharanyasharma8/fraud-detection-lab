@@ -89,6 +89,23 @@ The queries use event tables only and do not use evaluation labels.
 
 **What would change the hypothesis:** Verified distinct customers with independent payment activity would weaken this hypothesis; shared devices alone should not trigger an account block.
 
+
+## Evolving mule network
+
+**Hypothesis:** A short chain of transfers across several accounts may indicate a coordinated mule ring.
+
+**Legitimate alternative:** Legitimate marketplaces or multi-party payments can also produce transfer chains.
+
+**Signals:** Distinct accounts, consecutive transfers, transaction direction and completion time.
+
+**Suggested control:** Queue connected accounts for a network investigation; do not block on connectivity alone.
+
+**Query results:** 0 rows
+
+No matching rows were returned for this seed.
+
+**What would change the hypothesis:** A known marketplace or business payment flow with stable counterparties would weaken this hypothesis.
+
 ## New-payee burst
 
 **Hypothesis:** Repeated payments to a newly added payee in a short period may indicate account misuse or payee abuse.

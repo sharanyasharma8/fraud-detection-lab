@@ -21,7 +21,6 @@ def test_precision_at_capacity_uses_only_queued_alerts():
     assert metrics["precision_at_capacity"] == 1.0
 
 
-
 def test_evaluator_rejects_missing_detections():
     import pytest
 

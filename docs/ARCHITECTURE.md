@@ -29,6 +29,17 @@
                                   |
                            Evaluation labels
 
+    Chronological feature window
+              |
+              v
+        Isolation Forest
+              |
+              v
+        Top alert queue
+              |
+              v
+    Comparison with rule queue
+
 ## Boundaries
 
 - Labels are kept in a separate table and are only read by the evaluator.

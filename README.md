@@ -1,5 +1,127 @@
 # Fraud Detection Lab
 
-A practical fraud investigation and prevention project built with Python, SQL and SQLite.
+A cross-product fraud investigation and prevention system built with Python, SQL and SQLite.
 
-The implementation is developed on a feature branch. See the project README for setup and usage once the first implementation is added.
+The project studies suspicious behaviour across payments, UPI transfers, card bill payments, account activity and rewards. It creates a reproducible synthetic dataset, investigates attack patterns with SQL, scores transactions with explainable rules and simulates prevention decisions.
+
+## What it includes
+
+- Seeded synthetic activity for 500 baseline users plus 39 injected mule and referral accounts across 30 days.
+- Five simulated fraud patterns: account takeover, mule networks, reversal abuse, referral farming and new-payee bursts.
+- Legitimate edge cases such as shared family devices, password resets, second devices, large purchases and normal bulk payments.
+- Point-in-time behavioural features.
+- Explainable risk scores with reason codes.
+- Allow, review, hold and block decisions with simulated controls.
+- Five SQL investigations and generated case studies.
+- Evaluation on a separate seed, including precision, recall, false-positive rate, scenario recall and customer friction.
+
+## Run it
+
+Python 3.10 or newer is required.
+
+Install the test dependency:
+
+    python -m pip install -e ".[dev]"
+
+Run the lab:
+
+    python -m fraudlab.cli run --seed 7 --eval-seed 19
+
+To generate a larger dataset:
+
+    python -m fraudlab.cli run --seed 7 --eval-seed 19 --users 1500
+
+The command creates a SQLite database at data/fraud.db, writes query-backed case studies to docs/case_studies.md and prints development and held-out evaluation metrics as JSON. The default is 500 baseline users; --users increases the synthetic population and must be at least 238.
+
+Run the tests:
+
+    pytest
+
+Use a different development seed when inspecting or changing rule weights. Report results only from a separate held-out seed. The CLI evaluates the seed passed through --eval-seed; it does not automatically tune thresholds.
+
+## Architecture
+
+    Synthetic events
+          |
+          v
+    SQLite event tables ------> SQL investigations ------> Case studies
+          |
+          +-------------------> Point-in-time features
+                                      |
+                                      v
+                                  Rule engine
+                                      |
+                                  Risk score
+                                  + reasons
+                                      |
+                                      v
+                                  Policy engine
+                              allow / review / hold / block
+                                      |
+                                      v
+                                    Evaluator <------ Evaluation-only labels
+
+Labels are stored separately from the event tables. Neither the SQL investigations nor the rule engine reads them.
+
+See docs/ARCHITECTURE.md for the data flow and design decisions.
+
+## Data model
+
+| Table | Purpose |
+|---|---|
+| users | Account creation |
+| auth_events | Successful and failed logins, credential changes and device history |
+| beneficiaries | Payee additions |
+| transactions | Payment, transfer, bill, reward and reversal events across products |
+| referrals | Referrer and referred-account relationships |
+| labels | Synthetic ground truth used only for evaluation |
+
+All timestamps are Unix seconds. A transaction represents an outgoing activity by user_id; counterparty_user_id identifies an internal recipient when one exists.
+
+## Investigations
+
+1. Account takeover: a new device, credential change and outgoing activity.
+2. Mule network: accounts forwarding incoming funds and sharing devices.
+3. Reversal abuse: repeated reversals and rewards linked to those payments.
+4. Referral farming: referral clusters with shared devices.
+5. New-payee burst: repeated transfers to a recently added payee.
+
+Every query includes a hypothesis and a legitimate alternative explanation. Query results are used to generate docs/case_studies.md.
+
+## Evaluation
+
+The evaluator reports results at two decision levels:
+
+- Flagged: review, hold or block.
+- Actioned: hold or block.
+
+It also reports precision among the top 50 alerts, recall by scenario, value held or blocked, and the number of legitimate users who receive friction. The measured seed-19 baseline is recorded in docs/RESULTS.md.
+
+## Important limitations
+
+This lab uses synthetic activity and deliberately injected scenarios. The generator and detection rules are authored together, so results show how these rules behave on the designed scenarios and what they cost legitimate users. They are not evidence of real-world fraud performance.
+
+Use a development seed to inspect rules and a different held-out seed for reported metrics. Do not use evaluation labels as model features or detection conditions.
+
+The mule investigation detects activity from the receiving mule accounts. Victim-side detection is out of scope in this MVP. Product and event schemas are illustrative; no live payment system is connected.
+
+## PayLedger adapter
+
+fraudlab/adapters.py contains a mapping template for payment, capture, refund and reversal rows. Payment and capture rows are deduplicated when they share a stable transaction_id (or txn_id); capture takes precedence. Refund and reversal rows need their own event ID and an explicit original_txn_id or ref_txn_id. Rows without that link are rejected. Naive ISO timestamps are treated as UTC. The mapping has not been validated against a PayLedger checkout because that source repository was not available in this workspace. Device, payee and counterparty fields remain optional when the source does not provide them. Adapt the field mapping to the actual PayLedger schema before using real project events.
+
+## Project structure
+
+    fraudlab/
+      __init__.py
+      adapters.py
+      cli.py
+      db.py
+      evaluate.py
+      features.py
+      generator.py
+      policy.py
+      report.py
+      rules.py
+    sql/
+    tests/
+    docs/

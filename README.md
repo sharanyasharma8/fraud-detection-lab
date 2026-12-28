@@ -27,6 +27,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - An optional Isolation Forest baseline with a chronological train/test split and comparison against the rules.
 - Versioned rule snapshots, including a comparison of the original rules with the coordinated-network rule on evolving mule activity.
 - Customer-friction counts by simulated control, including affected legitimate transactions, users and transaction value.
+- A temporal graph-learning experiment comparing GCN and relation-aware R-GCN risk ranking with the existing rule queue.
 
 ## Run it
 
@@ -55,7 +56,7 @@ Run the unsupervised anomaly baseline:
     python -m pip install -e ".[ml]"
     python -m fraudlab.cli anomaly --seed 19
 
-The anomaly baseline chooses a timestamp cutoff near the first 40% of transactions and evaluates on later transactions. Events sharing the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower. The model is fitted without fraud labels and its top 50 alerts are compared with the rule-based queue. See [docs/ANOMALY.md](docs/ANOMALY.md) for the measured comparison and its limitations.
+The anomaly baseline chooses a timestamp cutoff near the first 40% of transactions and evaluates on later transactions. Events sharing the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower. See [docs/ANOMALY.md](docs/ANOMALY.md) for the measured comparison and its limitations.
 
 Run the supervised model comparison:
 
@@ -64,18 +65,25 @@ Run the supervised model comparison:
 
 This compares Logistic Regression and Gradient Boosting with the v2 rule queue. The models use labels from the training seed only; the separate evaluation seed is held out. See [docs/MODEL_COMPARISON.md](docs/MODEL_COMPARISON.md).
 
+Run the temporal graph-learning experiment:
+
+    python -m pip install -e ".[gnn]"
+    python -m fraudlab.cli gnn --seed 19 --graph-share 0.4 --train-share 0.5 --capacity 50 --epochs 30
+
+The experiment builds a label-free graph snapshot from the earliest time window, trains on a later labelled window and evaluates on the final chronological holdout. It compares a GCN, a relation-aware R-GCN and the unchanged v2 rule queue at the same review capacity. The graph remains frozen at its cutoff, target events are represented by point-in-time features, and test labels are used only for evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for the data protocol and limitations.
+
 Compare the rule versions:
 
     python -m fraudlab.cli rules --seed 19
 
 This evaluates v1 and v2 on the same baseline and evolving-mule datasets. See [docs/RULE_VERSIONS.md](docs/RULE_VERSIONS.md).
 
-Run the tests:
+Run the full test suite, including graph-learning tests:
 
-    python -m pip install -e ".[dev,ml]"
+    python -m pip install -e ".[dev,ml,gnn]"
     pytest
 
-Use a different development seed when inspecting or changing rule weights. Report results only from a separate held-out seed. The CLI evaluates the seed passed through --eval-seed; it does not automatically tune thresholds.
+Use a development seed to inspect rules and a different held-out seed for reported metrics. The CLI evaluates the seed passed through --eval-seed; it does not automatically tune thresholds.
 
 ## Architecture
 
@@ -159,6 +167,7 @@ fraudlab/adapters.py maps finalized payment, capture, UPI transfer, bill payment
       features.py
       network.py
       anomaly.py
+      graph_learning.py
       model_comparison.py
       rule_comparison.py
       generator.py

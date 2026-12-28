@@ -69,16 +69,16 @@ This compares Logistic Regression and Gradient Boosting with the v2 rule queue. 
 Run the temporal graph-learning experiment:
 
     python -m pip install -e ".[gnn]"
-    python -m fraudlab.cli gnn --seed 19 --graph-share 0.4 --train-share 0.5 --capacity 50 --epochs 30
+    python -m fraudlab.cli gnn --seed 19 --graph-share 0.4 --train-share 0.5 --capacity 50 --epochs 30 --ablations
 
-The experiment builds a label-free graph snapshot from the earliest time window, trains on a later labelled window and evaluates on the final chronological holdout. It compares a GCN, a relation-aware R-GCN and the unchanged v2 rule queue at the same review capacity. The graph remains frozen at its cutoff, target events are represented by point-in-time features, and test labels are used only for evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for the data protocol and limitations.
+The experiment builds a label-free graph snapshot from the earliest time window, trains on a later labelled window and evaluates on the final chronological holdout. It compares a GCN, a relation-aware R-GCN, a transaction-only Logistic Regression baseline and the unchanged v2 rule queue at the same review capacity. Optional ablations remove device, payee or transfer relationship families. Full-test average precision and ROC-AUC complement the fixed-capacity metrics. The graph remains frozen at its cutoff, target events are represented by point-in-time features, and test labels are used only for evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for the data protocol and limitations.
 
 Run sequential investigation-budget optimization:
 
     python -m pip install -e ".[rl]"
     python -m fraudlab.cli rl --seed 19 --budget-fraction 0.05 --gnn-epochs 30 --q-episodes 30 --dqn-episodes 8
 
-The RL experiment first trains an R-GCN on the middle chronological window. Its frozen account embeddings and risk scores become part of the agent state, together with standardized point-in-time transaction features, remaining review budget and queue progress. The Gymnasium environment simulates allow, manual review, step-up verification and hold actions. Each intervention consumes one review slot. Tabular Q-learning and DQN are compared on the final holdout against GNN top-K review and the existing rules at the same budget. Simulator rewards use synthetic labels only during training; holdout labels are used only for retrospective evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for reward assumptions and limitations.
+The RL experiment first trains an R-GCN on the middle chronological window. Its frozen account embeddings and risk scores become part of the agent state, together with standardized point-in-time transaction features, remaining review budget and queue progress. The Gymnasium environment simulates allow, manual review, step-up verification and hold actions. Each explicit intervention consumes one review slot. Successful review/hold actions can place an account into a simulated held state, while successful fraud step-up challenges mitigate that account's later activity. Subsequent account controls do not consume additional review slots and their customer-friction assumptions are documented. Tabular Q-learning and DQN are compared on the final holdout against GNN top-K review and the existing rules at the same budget. Simulator rewards use synthetic labels only during training; holdout labels are used only for retrospective evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for reward assumptions and limitations.
 
 Compare the rule versions:
 

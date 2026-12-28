@@ -460,16 +460,36 @@ def _make_graph_model(torch, architecture, input_dim, hidden_channels, num_relat
             del edge_type
             return self.linear(normalized_gcn_aggregate(x, edge_index))
 
+    class SAGELayer(nn.Module):
+        def __init__(self, in_channels, out_channels):
+            super().__init__()
+            self.root = nn.Linear(in_channels, out_channels)
+            self.neighbor = nn.Linear(in_channels, out_channels, bias=False)
+
+        def forward(self, x, edge_index, edge_type):
+            del edge_type
+            aggregate = torch.zeros_like(x)
+            if edge_index.shape[1]:
+                source, target = edge_index
+                aggregate.index_add_(0, target, x[source])
+                degree = torch.bincount(
+                    target, minlength=x.shape[0]
+                ).clamp_min(1)
+                aggregate = aggregate / degree.to(x.dtype).unsqueeze(1)
+            return self.root(x) + self.neighbor(aggregate)
+
     class GraphRiskModel(nn.Module):
         def __init__(self):
             super().__init__()
-            layer = GCNLayer if architecture == "gcn" else RGCNLayer
             if architecture == "gcn":
-                self.layer1 = layer(input_dim, hidden_channels)
-                self.layer2 = layer(hidden_channels, hidden_channels)
+                self.layer1 = GCNLayer(input_dim, hidden_channels)
+                self.layer2 = GCNLayer(hidden_channels, hidden_channels)
+            elif architecture == "sage":
+                self.layer1 = SAGELayer(input_dim, hidden_channels)
+                self.layer2 = SAGELayer(hidden_channels, hidden_channels)
             else:
-                self.layer1 = layer(input_dim, hidden_channels, num_relations)
-                self.layer2 = layer(hidden_channels, hidden_channels, num_relations)
+                self.layer1 = RGCNLayer(input_dim, hidden_channels, num_relations)
+                self.layer2 = RGCNLayer(hidden_channels, hidden_channels, num_relations)
             self.dropout = nn.Dropout(0.15)
             self.head = nn.Sequential(
                 nn.Linear(hidden_channels + feature_dim, hidden_channels),
@@ -670,6 +690,7 @@ def run_gnn_experiment(
 
     configurations = [
         ("gcn", graph, "gcn"),
+        ("graphsage", graph, "sage"),
         ("rgcn", graph, "rgcn"),
     ]
     if include_ablations:

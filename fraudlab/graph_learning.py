@@ -440,16 +440,22 @@ def _make_graph_model(torch, architecture, input_dim, hidden_channels, num_relat
                 nn.Linear(hidden_channels, 1),
             )
 
-        def forward(self, graph_x, edge_index, edge_type, account_indices, transaction_features):
+        def encode(self, graph_x, edge_index, edge_type):
             hidden = F.relu(self.layer1(graph_x, edge_index, edge_type))
             hidden = self.dropout(hidden)
-            hidden = F.relu(self.layer2(hidden, edge_index, edge_type))
+            return F.relu(self.layer2(hidden, edge_index, edge_type))
+
+        def score_from_hidden(self, hidden, account_indices, transaction_features):
             known = account_indices >= 0
             safe_indices = account_indices.clamp_min(0)
             account_embedding = hidden[safe_indices]
             account_embedding = account_embedding * known.to(hidden.dtype).unsqueeze(1)
             combined = torch.cat((account_embedding, transaction_features), dim=1)
             return self.head(combined).squeeze(1)
+
+        def forward(self, graph_x, edge_index, edge_type, account_indices, transaction_features):
+            hidden = self.encode(graph_x, edge_index, edge_type)
+            return self.score_from_hidden(hidden, account_indices, transaction_features)
 
     return GraphRiskModel()
 
@@ -464,6 +470,7 @@ def _fit_graph_model(
     seed,
     epochs,
     hidden_channels,
+    return_details=False,
 ):
     torch = _torch()
     from sklearn.preprocessing import StandardScaler
@@ -518,21 +525,49 @@ def _fit_graph_model(
 
     model.eval()
     with torch.no_grad():
-        test_logits = model(
-            graph.node_features,
-            graph.edge_index,
-            graph.edge_type,
-            test_users,
-            test_features,
+        hidden = model.encode(
+            graph.node_features, graph.edge_index, graph.edge_type
         )
-        scores = torch.sigmoid(test_logits).cpu().tolist()
-    if not all(math.isfinite(float(score)) for score in scores):
+        train_logits = model.score_from_hidden(
+            hidden, train_users, train_features
+        )
+        test_logits = model.score_from_hidden(
+            hidden, test_users, test_features
+        )
+        train_scores = torch.sigmoid(train_logits).cpu().tolist()
+        test_scores = torch.sigmoid(test_logits).cpu().tolist()
+
+        def account_embeddings(account_indices):
+            known = account_indices >= 0
+            safe_indices = account_indices.clamp_min(0)
+            embedded = hidden[safe_indices]
+            embedded = embedded * known.to(hidden.dtype).unsqueeze(1)
+            return embedded.cpu().tolist()
+
+        train_embeddings = account_embeddings(train_users)
+        test_embeddings = account_embeddings(test_users)
+
+    all_scores = train_scores + test_scores
+    if not all(math.isfinite(float(score)) for score in all_scores):
         raise ValueError("Graph model produced non-finite risk scores")
-    ranked = sorted(
-        ((row["txn_id"], float(score)) for row, score in zip(test_rows, scores)),
+    train_ranked = sorted(
+        ((row["txn_id"], float(score)) for row, score in zip(train_rows, train_scores)),
         key=lambda item: (-item[1], item[0]),
     )
-    return ranked
+    test_ranked = sorted(
+        ((row["txn_id"], float(score)) for row, score in zip(test_rows, test_scores)),
+        key=lambda item: (-item[1], item[0]),
+    )
+    if return_details:
+        return {
+            "train_ranked": train_ranked,
+            "test_ranked": test_ranked,
+            "train_risk_scores": train_scores,
+            "test_risk_scores": test_scores,
+            "train_account_embeddings": train_embeddings,
+            "test_account_embeddings": test_embeddings,
+        }
+    return test_ranked
 
 
 def run_gnn_experiment(

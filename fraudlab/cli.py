@@ -107,6 +107,25 @@ def run_gnn(seed, user_count, graph_share, train_share, capacity, epochs,
     return result
 
 
+def run_gnn_sweep_cli(seeds, user_count, graph_share, train_share, capacity,
+                       epochs, hidden_channels, include_ablations, evolving_mules):
+    from fraudlab.graph_sweep import run_gnn_sweep
+
+    result = run_gnn_sweep(
+        seeds=seeds,
+        user_count=user_count,
+        graph_share=graph_share,
+        train_share=train_share,
+        review_capacity=capacity,
+        epochs=epochs,
+        hidden_channels=hidden_channels,
+        include_ablations=include_ablations,
+        evolving_mules=evolving_mules,
+    )
+    print(json.dumps(result, indent=2))
+    return result
+
+
 def run_rl(seed, user_count, graph_share, train_share, budget_fraction,
            gnn_epochs, hidden_channels, q_episodes, dqn_episodes):
     from fraudlab.rl_optimization import run_rl_experiment
@@ -204,6 +223,19 @@ def main():
     gnn_parser.add_argument("--ablations", action="store_true",
                             help="Run R-GCN edge-type ablations")
 
+    gnn_sweep_parser = commands.add_parser(
+        "gnn-sweep", help="Run temporal graph models across multiple synthetic seeds"
+    )
+    gnn_sweep_parser.add_argument("--seeds", type=int, nargs="+", default=[19, 23, 31])
+    gnn_sweep_parser.add_argument("--users", type=int, default=500)
+    gnn_sweep_parser.add_argument("--graph-share", type=float, default=0.4)
+    gnn_sweep_parser.add_argument("--train-share", type=float, default=0.5)
+    gnn_sweep_parser.add_argument("--capacity", type=int, default=50)
+    gnn_sweep_parser.add_argument("--epochs", type=int, default=30)
+    gnn_sweep_parser.add_argument("--hidden-channels", type=int, default=24)
+    gnn_sweep_parser.add_argument("--ablations", action="store_true")
+    gnn_sweep_parser.add_argument("--evolving-mules", action="store_true")
+
     rl_parser = commands.add_parser(
         "rl", help="Train Q-learning and DQN review-budget policies"
     )
@@ -259,6 +291,12 @@ def main():
             args.seed, args.users, args.graph_share, args.train_share,
             args.capacity, args.epochs, args.hidden_channels, args.evolving_mules,
             args.ablations,
+        )
+    elif args.command == "gnn-sweep":
+        run_gnn_sweep_cli(
+            args.seeds, args.users, args.graph_share, args.train_share,
+            args.capacity, args.epochs, args.hidden_channels,
+            args.ablations, args.evolving_mules,
         )
     elif args.command == "rl":
         run_rl(

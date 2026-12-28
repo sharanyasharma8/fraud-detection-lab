@@ -37,7 +37,7 @@ jobs:
       - run: python -m fraudlab.cli models --train-seed 7 --test-seed 19
       - run: python -m fraudlab.cli models --train-seed 7 --test-seed 23
       - run: python -m fraudlab.cli models --train-seed 7 --test-seed 19 --evolving-mules
-      - run: python -m fraudlab.cli gnn --seed 19 --users 238 --capacity 10 --epochs 2 --hidden-channels 8
+      - run: python -m fraudlab.cli gnn --seed 19 --users 238 --capacity 10 --epochs 2 --hidden-channels 8 --ablations
       - run: python -m fraudlab.cli rl --seed 19 --users 238 --budget-fraction 0.05 --gnn-epochs 2 --hidden-channels 8 --q-episodes 1 --dqn-episodes 1
       - run: python -m fraudlab.cli rules --seed 19
       - run: pytest

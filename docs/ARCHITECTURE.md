@@ -44,6 +44,26 @@
               v
     Comparison with rule queue
 
+    Temporal graph-learning experiment
+              |
+              v
+    Label-free pre-cutoff graph snapshot
+              |
+              +------> GCN / R-GCN encoders
+              |                 |
+              |                 v
+              |       Historical account embeddings
+              |                 |
+    Later point-in-time transaction features
+              |                 |
+              +-----------------+
+                                |
+                                v
+                    Held-out risk ranking
+                                |
+                                v
+                  Compare at fixed review capacity
+
 ## Boundaries
 
 - Labels are kept in a separate table and are only read by the evaluator.
@@ -57,15 +77,19 @@
 - The policy engine simulates controls. It does not connect to payment rails.
 - Each baseline mule ring has two devices shared by its four members. Each mule account also makes small, unlabelled payments from a personal device.
 - The optional evolving-mule scenario uses unique devices and payees and a short chain of account-to-account transfers.
+- The graph-learning experiment builds a separate heterogeneous snapshot of accounts, transactions, devices and payees using only records strictly earlier than its graph cutoff.
+- The GCN ignores edge types; the R-GCN uses relation-specific message transformations. Both combine the historical account embedding with point-in-time transaction features.
+- Graph-learning labels are not used to construct the graph. Training labels come only from the middle time window; test labels are used only for metrics on the final time window.
+- The graph snapshot remains frozen during supervised training and test scoring. This is not an online graph update or a live payment-control policy.
 
 ## Main tables
 
 - users: account creation time.
 - auth_events: login and credential events with device identifiers.
-- beneficiaries: when a payee was added.
+- beneficiaries: payee additions.
 - transactions: product activity, value, device and relationship fields.
 - referrals: referrer and referred-account links.
-- labels: scenario ground truth for evaluation only.
+- labels: synthetic ground truth for evaluation and supervised experiments, kept separate from event tables.
 
 ## Scoring
 
@@ -83,3 +107,5 @@ A decision includes the reasons that contributed to the score and the simulated 
 ## Limitations
 
 The generator and rules are designed together. Use different seeds for development and held-out evaluation, and describe results as a check of the designed scenarios rather than real-world fraud performance. The baseline mule investigation focuses on outgoing activity from mule accounts and does not attempt to identify victims. The evolving-mule scenario is deliberately constructed and is not independent real-world validation.
+
+The graph-learning experiment uses an additional chronological split from one synthetic event stream. The graph is static after its initial cutoff, and accounts that have no representation in that snapshot use a zero graph embedding. Results need to be compared with rules at the same review capacity and should not be interpreted as production performance. Reinforcement learning and sequential investigation-budget optimization are not implemented in this version.

@@ -6,7 +6,7 @@ enter the graph encoder.
 """
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 
 from fraudlab.anomaly import (
@@ -342,6 +342,43 @@ def build_temporal_hetero_graph(events, cutoff_ts):
     )
 
 
+
+def _graph_without_relations(graph, excluded_names):
+    torch = _torch()
+    excluded = {
+        index for index, name in enumerate(graph.relation_names)
+        if name in set(excluded_names)
+    }
+    mask = torch.ones(graph.edge_type.shape[0], dtype=torch.bool)
+    for relation in excluded:
+        mask &= graph.edge_type != relation
+    edge_index = graph.edge_index[:, mask]
+    edge_type = graph.edge_type[mask]
+    counts = {
+        name: int((edge_type == index).sum().item())
+        for index, name in enumerate(graph.relation_names)
+    }
+    return replace(
+        graph,
+        edge_index=edge_index,
+        edge_type=edge_type,
+        edge_counts=counts,
+    )
+
+
+def _ranking_metrics(rows, labels, scores):
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    actual = [int(row["txn_id"] in labels) for row in rows]
+    if len(set(actual)) < 2:
+        return {"average_precision": None, "roc_auc": None}
+    return {
+        "average_precision": round(
+            float(average_precision_score(actual, scores)), 4
+        ),
+        "roc_auc": round(float(roc_auc_score(actual, scores)), 4),
+    }
+
 def _temporal_partitions(rows, graph_share, train_share):
     for value, name in ((graph_share, "graph_share"), (train_share, "train_share")):
         if (
@@ -579,8 +616,9 @@ def run_gnn_experiment(
     review_capacity=50,
     epochs=30,
     hidden_channels=24,
+    include_ablations=False,
 ):
-    """Compare GCN and R-GCN risk ranking with the existing v2 rule queue.
+    """Compare graph and tabular risk ranking with the existing v2 rule queue.
 
     The earliest time window builds the graph. A later window supplies labelled
     training examples, and the final window is held out for evaluation. The
@@ -626,9 +664,46 @@ def run_gnn_experiment(
     test_matrix = _matrix(test_rows)
 
     results = {}
-    for architecture in ("gcn", "rgcn"):
-        ranked = _fit_graph_model(
-            graph,
+
+    configurations = [
+        ("gcn", graph, "gcn"),
+        ("rgcn", graph, "rgcn"),
+    ]
+    if include_ablations:
+        configurations.extend([
+            (
+                "rgcn_without_device_relations",
+                _graph_without_relations(graph, (
+                    "transaction_used_device",
+                    "device_used_by_transaction",
+                    "account_authenticated_with_device",
+                    "device_authenticated_account",
+                )),
+                "rgcn",
+            ),
+            (
+                "rgcn_without_payee_relations",
+                _graph_without_relations(graph, (
+                    "transaction_paid_payee",
+                    "payee_received_transaction",
+                    "account_added_payee",
+                    "payee_added_by_account",
+                )),
+                "rgcn",
+            ),
+            (
+                "rgcn_without_transfer_relations",
+                _graph_without_relations(graph, (
+                    "account_transferred_to_account",
+                    "account_received_transfer_from_account",
+                )),
+                "rgcn",
+            ),
+        ])
+
+    for result_name, model_graph, architecture in configurations:
+        details = _fit_graph_model(
+            model_graph,
             train_rows,
             test_rows,
             train_y,
@@ -637,20 +712,54 @@ def run_gnn_experiment(
             seed,
             epochs,
             hidden_channels,
+            return_details=True,
         )
-        results[architecture] = _capacity_metrics(
-            ranked, test_labels, len(test_rows), review_capacity
+        metrics = _capacity_metrics(
+            details["test_ranked"], test_labels, len(test_rows), review_capacity
         )
+        metrics["ranking"] = _ranking_metrics(
+            test_rows, test_labels, details["test_risk_scores"]
+        )
+        results[result_name] = metrics
+
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+
+    scaler = StandardScaler()
+    train_matrix = scaler.fit_transform(_matrix(train_rows))
+    scaled_test_matrix = scaler.transform(test_matrix)
+    transaction_model = LogisticRegression(
+        class_weight="balanced",
+        max_iter=1000,
+        random_state=seed,
+    )
+    transaction_model.fit(train_matrix, train_y)
+    transaction_scores = transaction_model.predict_proba(scaled_test_matrix)[:, 1].tolist()
+    transaction_ranked = sorted(
+        ((row["txn_id"], float(score)) for row, score in zip(test_rows, transaction_scores)),
+        key=lambda item: (-item[1], item[0]),
+    )
+    transaction_metrics = _capacity_metrics(
+        transaction_ranked, test_labels, len(test_rows), review_capacity
+    )
+    transaction_metrics["ranking"] = _ranking_metrics(
+        test_rows, test_labels, transaction_scores
+    )
+    results["transaction_only_logistic_regression"] = transaction_metrics
 
     rule_ranked = []
+    rule_scores = []
     for row in test_rows:
         decision = apply_policy(score_transaction(row, version="v2"))
+        rule_scores.append(float(decision["score"]))
         if decision["decision"] in {"review", "hold", "block"}:
             rule_ranked.append((row["txn_id"], decision["score"]))
     rule_ranked.sort(key=lambda item: (-item[1], item[0]))
-    results["rules_v2"] = _capacity_metrics(
+    rule_metrics = _capacity_metrics(
         rule_ranked, test_labels, len(test_rows), review_capacity
     )
+    rule_metrics["ranking"] = _ranking_metrics(test_rows, test_labels, rule_scores)
+    results["rules_v2"] = rule_metrics
 
     return {
         "seed": seed,
@@ -686,6 +795,7 @@ def run_gnn_experiment(
         "review_capacity": review_capacity,
         "epochs": epochs,
         "hidden_channels": hidden_channels,
+        "edge_ablations_enabled": bool(include_ablations),
         "labels_used_for_training": True,
         "model_inputs": ["historical account graph embedding", "point-in-time transaction features"],
         "models": results,

@@ -21,35 +21,48 @@ def _events(data):
 
 def test_environment_exposes_no_labels_and_spends_budget_sequentially():
     rows = [
-        {"txn_id": "fraud_tx", "amount": 1200, "network_component_size": 4},
-        {"txn_id": "legit_tx", "amount": 250, "network_component_size": 1},
+        {"txn_id": "fraud_tx", "user_id": 9, "amount": 1200, "network_component_size": 4},
+        {"txn_id": "followup_fraud", "user_id": 9, "amount": 900, "network_component_size": 4},
+        {"txn_id": "legit_tx", "user_id": 10, "amount": 250, "network_component_size": 1},
     ]
-    states = np.asarray([[0.8, 1.0], [0.1, 0.0]], dtype=np.float32)
+    states = np.asarray([[0.8, 1.0], [0.7, 1.0], [0.1, 0.0]], dtype=np.float32)
     env = InvestigationBudgetEnv(
         rows,
-        {"fraud_tx": "mule_network"},
+        {"fraud_tx": "mule_network", "followup_fraud": "mule_network"},
         states,
         budget=1,
         seed=3,
     )
 
     observation, info = env.reset()
-    assert observation.shape == (4,)
+    assert observation.shape == (7,)
     assert info["remaining_budget"] == 1
     assert not hasattr(observation, "labels")
 
-    next_observation, reward, terminated, truncated, first_info = env.step(1)
-    assert first_info["action"] == "review"
+    next_observation, reward, terminated, truncated, first_info = env.step(3)
+    assert first_info["action"] == "hold"
+    assert first_info["intervention_used"] is True
     assert first_info["budget_used"] == 1
+    assert first_info["account_held"] is True
     assert reward > 0
     assert not terminated
     assert not truncated
-    assert next_observation[-2] == 0.0
+    assert next_observation[-5] == 0.0
+    assert next_observation[-3] == 1.0
 
     _, second_reward, terminated, _, second_info = env.step(2)
-    assert second_info["action"] == "allow"
-    assert second_info["invalid_intervention"] is True
-    assert second_reward < 0
+    assert second_info["action"] == "hold"
+    assert second_info["automatic_control"] is True
+    assert second_info["intervention_used"] is False
+    assert second_info["budget_used"] == 1
+    assert second_reward > 0
+    assert not terminated
+
+    _, third_reward, terminated, _, third_info = env.step(1)
+    assert third_info["action"] == "allow"
+    assert third_info["invalid_intervention"] is True
+    assert third_info["budget_used"] == 1
+    assert third_reward < 0
     assert terminated
     with pytest.raises(RuntimeError, match="Episode is complete"):
         env.step(0)

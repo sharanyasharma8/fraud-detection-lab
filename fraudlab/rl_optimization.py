@@ -57,7 +57,18 @@ class InvestigationBudgetEnv(gym.Env):
             raise ValueError("state_features must have one row per transaction")
 
         self.rows = list(rows)
+        if any(not isinstance(row, dict) for row in self.rows):
+            raise ValueError("Every transaction row must be a dictionary")
+        transaction_ids = [row.get("txn_id") for row in self.rows]
+        if any(value is None or value == "" for value in transaction_ids):
+            raise ValueError("Every transaction row must include a transaction ID")
+        if len(set(transaction_ids)) != len(transaction_ids):
+            raise ValueError("Transaction IDs must be unique")
+        if any(row.get("user_id") is None for row in self.rows):
+            raise ValueError("Every transaction row must include a user ID")
         self.labels = dict(labels)
+        if not set(self.labels).issubset(set(transaction_ids)):
+            raise ValueError("Simulator labels must reference known transactions")
         self.state_features = np.asarray(state_features, dtype=np.float32)
         if self.state_features.ndim != 2 or not np.isfinite(self.state_features).all():
             raise ValueError("state_features must be a finite two-dimensional matrix")

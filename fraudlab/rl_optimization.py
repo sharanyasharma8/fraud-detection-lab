@@ -250,8 +250,6 @@ def _make_dqn(torch, input_dim):
 
 def _train_dqn(rows, labels, states, budget, episodes, seed):
     torch = __import__("torch")
-    from sklearn.preprocessing import StandardScaler
-
     train_env = InvestigationBudgetEnv(rows, labels, states, budget, seed=seed)
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -345,17 +343,6 @@ def _run_dqn_policy(env, model):
             observation = next_observation
             done = terminated or truncated
     return total_reward, action_rows
-
-
-def _policy_metrics(action_rows, test_rows, labels, review_capacity, graph_scores):
-    priority = {"hold": 3.0, "review": 2.0, "step_up": 1.0}
-    ranked = [
-        (txn_id, priority[action] + float(graph_scores[index]) * 1e-3)
-        for index, (txn_id, action, *_rest) in enumerate(action_rows)
-        if action != "allow"
-    ]
-    ranked.sort(key=lambda item: (-item[1], item[0]))
-    return _capacity_metrics(ranked, labels, len(test_rows), review_capacity)
 
 
 def _action_summary(action_rows):
@@ -472,10 +459,6 @@ def run_rl_experiment(
     train_env = InvestigationBudgetEnv(
         train_rows, train_labels, train_states, train_budget, seed=seed
     )
-    test_env = InvestigationBudgetEnv(
-        test_rows, test_labels, test_states, test_budget, seed=seed + 1
-    )
-
     q_values = _train_tabular_q(
         train_rows,
         train_labels,

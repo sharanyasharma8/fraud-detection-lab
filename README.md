@@ -91,7 +91,7 @@ Run the external Elliptic++ temporal graph benchmark:
     python -m pip install -e ".[gnn]"
     python -m fraudlab.cli elliptic --train-end-step 34 --capacity 200 --epochs 30
 
-Download the official `txs_features.csv`, `txs_classes.csv` and `txs_edgelist.csv` files from the [Elliptic++ repository](https://github.com/git-disl/EllipticPlusPlus) and place them in `data/ellipticplusplus/`. The benchmark uses local transaction features only, fits preprocessing on the training history and passes graph messages strictly from earlier time steps to later ones. It compares GCN and R-GCN with local-feature Logistic Regression using the time-step 1–34 / 35–49 split. Elliptic++ is a Bitcoin blockchain dataset, not a customer-payment dataset; interpret its results separately. See [docs/ELLIPTIC_BENCHMARK.md](docs/ELLIPTIC_BENCHMARK.md).
+Download the official `txs_features.csv`, `txs_classes.csv` and `txs_edgelist.csv` files from the [Elliptic++ repository](https://github.com/git-disl/EllipticPlusPlus) and place them in `data/ellipticplusplus/`. The benchmark uses local transaction features only, fits preprocessing on the training history and passes graph messages strictly from earlier time steps to later ones. It compares GCN, GraphSAGE and R-GCN with local-feature Logistic Regression using the time-step 1–34 / 35–49 split. Elliptic++ is a Bitcoin blockchain dataset, not a customer-payment dataset; interpret its results separately. See [docs/ELLIPTIC_BENCHMARK.md](docs/ELLIPTIC_BENCHMARK.md).
 
 Compare the rule versions:
 

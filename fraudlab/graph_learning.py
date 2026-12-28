@@ -343,7 +343,7 @@ def build_temporal_hetero_graph(events, cutoff_ts):
 
 
 
-def _graph_without_relations(graph, excluded_names):
+def _graph_without_relations(graph, excluded_names, feature_masks=None):
     torch = _torch()
     excluded_names = set(excluded_names)
     excluded = {
@@ -359,8 +359,17 @@ def _graph_without_relations(graph, excluded_names):
         name: int((edge_type == index).sum().item())
         for index, name in enumerate(graph.relation_names)
     }
+
+    node_features = graph.node_features.clone()
+    for node_index, node_type in enumerate(graph.node_types):
+        for feature_index in (feature_masks or {}).get(node_type, ()):
+            if not 0 <= feature_index < node_features.shape[1]:
+                raise ValueError("A graph ablation feature index is out of range")
+            node_features[node_index, feature_index] = 0.0
+
     return replace(
         graph,
+        node_features=node_features,
         edge_index=edge_index,
         edge_type=edge_type,
         edge_counts=counts,
@@ -697,30 +706,42 @@ def run_gnn_experiment(
         configurations.extend([
             (
                 "rgcn_without_device_relations",
-                _graph_without_relations(graph, (
-                    "transaction_used_device",
-                    "device_used_by_transaction",
-                    "account_authenticated_with_device",
-                    "device_authenticated_account",
-                )),
+                _graph_without_relations(
+                    graph,
+                    (
+                        "transaction_used_device",
+                        "device_used_by_transaction",
+                        "account_authenticated_with_device",
+                        "device_authenticated_account",
+                    ),
+                    {"account": (6, 11), "device": (4, 5, 6)},
+                ),
                 "rgcn",
             ),
             (
                 "rgcn_without_payee_relations",
-                _graph_without_relations(graph, (
-                    "transaction_paid_payee",
-                    "payee_received_transaction",
-                    "account_added_payee",
-                    "payee_added_by_account",
-                )),
+                _graph_without_relations(
+                    graph,
+                    (
+                        "transaction_paid_payee",
+                        "payee_received_transaction",
+                        "account_added_payee",
+                        "payee_added_by_account",
+                    ),
+                    {"account": (10,), "payee": (4, 5, 6)},
+                ),
                 "rgcn",
             ),
             (
                 "rgcn_without_transfer_relations",
-                _graph_without_relations(graph, (
-                    "account_transferred_to_account",
-                    "account_received_transfer_from_account",
-                )),
+                _graph_without_relations(
+                    graph,
+                    (
+                        "account_transferred_to_account",
+                        "account_received_transfer_from_account",
+                    ),
+                    {"account": (8, 9)},
+                ),
                 "rgcn",
             ),
         ])

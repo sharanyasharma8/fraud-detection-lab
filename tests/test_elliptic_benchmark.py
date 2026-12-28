@@ -113,7 +113,7 @@ def test_external_benchmark_uses_temporal_holdout_and_returns_comparisons(tmp_pa
     assert result["protocol"]["imputer_and_scaler_fit_on_training_history_only"] is True
     assert result["protocol"]["messages_directed_from_earlier_to_later_steps"] is True
     assert set(result["models"]) == {
-        "gcn", "rgcn", "local_feature_logistic_regression"
+        "gcn", "graphsage", "rgcn", "local_feature_logistic_regression"
     }
     for metrics in result["models"].values():
         assert metrics["alerts"] <= 2

@@ -68,31 +68,47 @@ class InvestigationBudgetEnv(gym.Env):
         self.observation_space = gym.spaces.Box(
             low=-np.inf,
             high=np.inf,
-            shape=(self.state_features.shape[1] + 2,),
+            shape=(self.state_features.shape[1] + 5,),
             dtype=np.float32,
         )
+        self.held_accounts = set()
+        self.mitigated_accounts = set()
+        self.verified_accounts = set()
         self.position = 0
         self.remaining_budget = budget
         self.total_reward = 0.0
         self.action_counts = {name: 0 for name in ACTION_NAMES}
         self.budget_used = 0
 
+    def _account_status(self, user_id):
+        return (
+            float(user_id in self.held_accounts),
+            float(user_id in self.mitigated_accounts),
+            float(user_id in self.verified_accounts),
+        )
+
     def _observation(self):
         if self.position >= len(self.rows):
             base = np.zeros(self.state_features.shape[1], dtype=np.float32)
+            status = (0.0, 0.0, 0.0)
         else:
+            row = self.rows[self.position]
             base = self.state_features[self.position]
+            status = self._account_status(row.get("user_id"))
         budget_fraction = self.remaining_budget / self.budget
         queue_fraction = self.position / max(1, len(self.rows))
         return np.concatenate((
             base,
-            np.asarray([budget_fraction, queue_fraction], dtype=np.float32),
+            np.asarray([budget_fraction, queue_fraction, *status], dtype=np.float32),
         )).astype(np.float32, copy=False)
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         self.position = 0
         self.remaining_budget = self.budget
+        self.held_accounts.clear()
+        self.mitigated_accounts.clear()
+        self.verified_accounts.clear()
         self.total_reward = 0.0
         self.action_counts = {name: 0 for name in ACTION_NAMES}
         self.budget_used = 0
@@ -109,15 +125,25 @@ class InvestigationBudgetEnv(gym.Env):
 
         row = self.rows[self.position]
         txn_id = row["txn_id"]
+        user_id = row.get("user_id")
         scenario = self.labels.get(txn_id)
         is_fraud = scenario is not None
         amount = max(0.0, float(row["amount"]))
         loss_scale = min(2.5, math.log1p(amount) / 5.0)
-        selected_action = int(action)
+        requested_action = int(action)
+        selected_action = requested_action
         action_name = ACTION_NAMES[selected_action]
-        invalid_intervention = selected_action != 0 and self.remaining_budget <= 0
+        invalid_intervention = False
+        automatic_control = False
+        intervention_used = False
 
-        if invalid_intervention:
+        if user_id in self.held_accounts or user_id in self.mitigated_accounts:
+            automatic_control = True
+            selected_action = 3
+            action_name = "hold"
+            reward = (1.5 + loss_scale - 0.3) if is_fraud else -1.25
+        elif selected_action != 0 and self.remaining_budget <= 0:
+            invalid_intervention = True
             selected_action = 0
             action_name = "allow"
             reward = -0.25
@@ -125,18 +151,34 @@ class InvestigationBudgetEnv(gym.Env):
             if selected_action != 0:
                 self.remaining_budget -= 1
                 self.budget_used += 1
+                intervention_used = True
+
             if action_name == "allow":
-                reward = (-1.0 - loss_scale) if is_fraud else 0.03
+                reward = (-1.0 - loss_scale) if is_fraud else (
+                    0.03 if user_id in self.verified_accounts else 0.0
+                )
             elif action_name == "review":
                 reward = (1.35 + loss_scale - 0.15) if is_fraud else -0.48
-            elif action_name == "step_up":
-                caught = _stable_fraction(txn_id, self.seed_value) < 0.8
                 if is_fraud:
-                    reward = (0.95 + 0.8 * loss_scale) if caught else (-0.55 - 0.5 * loss_scale)
+                    self.held_accounts.add(user_id)
+            elif action_name == "step_up":
+                outcome = _stable_fraction(txn_id, self.seed_value)
+                if is_fraud:
+                    intercepted = outcome < 0.8
+                    reward = (
+                        0.95 + 0.8 * loss_scale
+                        if intercepted else -0.55 - 0.5 * loss_scale
+                    )
+                    if intercepted:
+                        self.mitigated_accounts.add(user_id)
                 else:
-                    reward = -0.16
+                    verified = outcome < 0.98
+                    reward = -0.16 if verified else -0.6
+                    if verified:
+                        self.verified_accounts.add(user_id)
             else:  # hold
                 reward = (1.5 + loss_scale - 0.3) if is_fraud else -1.25
+                self.held_accounts.add(user_id)
 
         self.action_counts[action_name] += 1
         self.total_reward += float(reward)
@@ -146,7 +188,12 @@ class InvestigationBudgetEnv(gym.Env):
         info = {
             "txn_id": txn_id,
             "action": action_name,
-            "intervention_used": action_name != "allow",
+            "action_index": selected_action,
+            "intervention_used": intervention_used,
+            "automatic_control": automatic_control,
+            "account_held": user_id in self.held_accounts,
+            "account_mitigated": user_id in self.mitigated_accounts,
+            "account_verified": user_id in self.verified_accounts,
             "budget_used": self.budget_used,
             "remaining_budget": self.remaining_budget,
             "invalid_intervention": invalid_intervention,
@@ -155,16 +202,24 @@ class InvestigationBudgetEnv(gym.Env):
         return self._observation(), float(reward), terminated, truncated, info
 
 
-def _tabular_state(row, graph_score, remaining_budget, budget, position, queue_size):
+def _tabular_state(row, graph_score, remaining_budget, budget, position,
+                   queue_size, account_status=(0.0, 0.0, 0.0)):
     score = min(0.999999, max(0.0, float(graph_score)))
     risk_bin = min(4, int(score * 5))
     component = max(0, int(row.get("network_component_size", 0)))
     component_bin = 0 if component <= 1 else 1 if component == 2 else 2 if component <= 4 else 3
     pass_through = max(0.0, float(row.get("pass_through_ratio", 0.0)))
     flow_bin = 0 if pass_through < 0.25 else 1 if pass_through < 0.7 else 2
+    amount_ratio = max(0.0, float(row.get("amount_ratio", 1.0)))
+    amount_bin = 0 if amount_ratio < 1.5 else 1 if amount_ratio < 3 else 2
+    velocity = max(0, int(row.get("velocity_1h", 0)))
+    velocity_bin = 0 if velocity <= 1 else 1 if velocity <= 3 else 2
     budget_bin = min(4, int(remaining_budget / max(1, budget) * 4))
     queue_bin = min(3, int(position / max(1, queue_size) * 4))
-    return risk_bin, component_bin, flow_bin, budget_bin, queue_bin
+    return (
+        risk_bin, component_bin, flow_bin, amount_bin, velocity_bin,
+        budget_bin, queue_bin, *tuple(int(value) for value in account_status),
+    )
 
 
 def _run_tabular_policy(env, rows, graph_scores, q_values, training, rng, epsilon=0.0):
@@ -181,6 +236,7 @@ def _run_tabular_policy(env, rows, graph_scores, q_values, training, rng, epsilo
             env.budget,
             position,
             len(rows),
+            env._account_status(rows[position].get("user_id")),
         )
         if training and rng.random() < epsilon:
             action = rng.randrange(len(ACTION_NAMES))
@@ -202,13 +258,17 @@ def _run_tabular_policy(env, rows, graph_scores, q_values, training, rng, epsilo
                     env.budget,
                     next_position,
                     len(rows),
+                    env._account_status(rows[next_position].get("user_id")),
                 )
                 future = max(q_values[next_key])
-            old = q_values[key][action]
-            q_values[key][action] = old + 0.12 * (
+            executed_action = info["action_index"]
+            old = q_values[key][executed_action]
+            q_values[key][executed_action] = old + 0.12 * (
                 reward + 0.95 * future - old
             )
-        action_rows.append((info["txn_id"], info["action"], float(graph_scores[position])))
+        action_rows.append((
+            info["txn_id"], info["action"], info["intervention_used"]
+        ))
         total_reward += reward
         observation = next_observation
         done = terminated or truncated
@@ -281,7 +341,7 @@ def _train_dqn(rows, labels, states, budget, episodes, seed):
             done = terminated or truncated
             replay.append((
                 observation.copy(),
-                action,
+                info["action_index"],
                 float(reward),
                 next_observation.copy(),
                 float(done),
@@ -338,7 +398,9 @@ def _run_dqn_policy(env, model):
             values = model(torch.tensor(observation, dtype=torch.float32).unsqueeze(0))
             action = int(values.argmax(dim=1).item())
             next_observation, reward, terminated, truncated, info = env.step(action)
-            action_rows.append((info["txn_id"], info["action"]))
+            action_rows.append((
+                info["txn_id"], info["action"], info["intervention_used"]
+            ))
             total_reward += reward
             observation = next_observation
             done = terminated or truncated
@@ -509,8 +571,8 @@ def run_rl_experiment(
 
     def ranked_policy(action_rows):
         ranks = []
-        for index, (txn_id, action, *_rest) in enumerate(action_rows):
-            if action != "allow":
+        for index, (txn_id, action, intervention_used) in enumerate(action_rows):
+            if intervention_used:
                 priority = {"step_up": 1.0, "review": 2.0, "hold": 3.0}[action]
                 ranks.append((txn_id, priority + float(graph_model["test_risk_scores"][index]) * 1e-3))
         ranks.sort(key=lambda item: (-item[1], item[0]))
@@ -581,6 +643,9 @@ def run_rl_experiment(
             "R-GCN transaction risk score",
             "remaining review budget",
             "queue progress",
+            "prior account hold state",
+            "prior account mitigation state",
+            "prior successful verification state",
         ],
         "labels_used_for_training": True,
         "policies": {

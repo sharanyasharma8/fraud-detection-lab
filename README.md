@@ -73,6 +73,12 @@ Run the temporal graph-learning experiment:
 
 The experiment builds a label-free graph snapshot from the earliest time window, trains on a later labelled window and evaluates on the final chronological holdout. It compares GCN, GraphSAGE and a relation-aware R-GCN with an engineered-feature Logistic Regression baseline and the unchanged v2 rule queue at the same review capacity. Optional ablations remove device, payee or transfer relationship families. Full-test average precision and ROC-AUC complement the fixed-capacity metrics. The graph remains frozen at its cutoff, target events are represented by point-in-time features, and test labels are used only for evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for the data protocol and limitations.
 
+Run the multi-seed graph-model comparison:
+
+    python -m fraudlab.cli gnn-sweep --seeds 19 23 31 --capacity 50 --epochs 30
+
+This reruns the same chronological protocol independently on each synthetic seed and reports per-seed results plus mean and standard deviation. It reduces reliance on a single generated scenario but does not establish real-world performance.
+
 Run sequential investigation-budget optimization:
 
     python -m pip install -e ".[rl]"
@@ -183,6 +189,7 @@ fraudlab/adapters.py maps finalized payment, capture, UPI transfer, bill payment
       network.py
       anomaly.py
       graph_learning.py
+      graph_sweep.py
       rl_optimization.py
       elliptic_benchmark.py
       model_comparison.py

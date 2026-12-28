@@ -139,6 +139,7 @@ def test_gnn_experiment_uses_separate_temporal_windows_and_returns_baselines():
         review_capacity=10,
         epochs=2,
         hidden_channels=8,
+        include_ablations=True,
     )
 
     assert result["graph"]["labels_used"] is False
@@ -149,15 +150,27 @@ def test_gnn_experiment_uses_separate_temporal_windows_and_returns_baselines():
     assert result["training"]["legitimate_transactions"] > 0
     assert result["test"]["transactions"] > 0
     assert result["training"]["end_ts"] < result["test"]["start_ts"]
-    assert set(result["models"]) == {"gcn", "rgcn", "rules_v2"}
+    assert set(result["models"]) == {
+        "gcn",
+        "rgcn",
+        "rgcn_without_device_relations",
+        "rgcn_without_payee_relations",
+        "rgcn_without_transfer_relations",
+        "transaction_only_logistic_regression",
+        "rules_v2",
+    }
+    assert result["edge_ablations_enabled"] is True
     for metrics in result["models"].values():
         assert metrics["alerts"] <= 10
         assert "precision_at_capacity" in metrics
         assert "scenario_recall_at_capacity" in metrics
+        assert set(metrics["ranking"]) == {"average_precision", "roc_auc"}
         assert all(math.isfinite(value) for value in (
             metrics["precision_at_capacity"],
             metrics["recall_at_capacity"],
             metrics["false_positive_rate_at_capacity"],
+            metrics["ranking"]["average_precision"],
+            metrics["ranking"]["roc_auc"],
         ))
 
 

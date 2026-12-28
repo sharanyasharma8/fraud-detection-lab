@@ -191,7 +191,7 @@ def main():
     model_parser.add_argument("--evolving-mules", action="store_true")
 
     gnn_parser = commands.add_parser(
-        "gnn", help="Compare temporal GCN and R-GCN models with the rule queue"
+        "gnn", help="Compare GCN, GraphSAGE and R-GCN models with the rule queue"
     )
     gnn_parser.add_argument("--seed", type=int, default=19)
     gnn_parser.add_argument("--users", type=int, default=500)

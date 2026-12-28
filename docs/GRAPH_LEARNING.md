@@ -1,0 +1,62 @@
+# Temporal graph-learning experiment
+
+## Objective
+
+This experiment tests whether historical account relationships add useful signal to the existing point-in-time transaction features. It compares two graph encoders with the current v2 rule queue:
+
+- GCN: a two-layer graph convolution that treats the typed edges as one adjacency structure.
+- R-GCN: a two-layer relational graph convolution with a separate transformation for each relationship type.
+- Rules v2: the existing explainable rule queue, unchanged.
+
+The graph contains four node types: accounts, transactions, devices and payees. Typed edges represent account-initiated transactions, transaction-device links, transaction-payee links, successful account-device authentication, account-to-account transfers, referrals and payee additions. Node features are aggregate counts, amounts and activity summaries calculated from records available before the graph cutoff. Raw account, transaction, device and payee identifiers are used for indexing only.
+
+The initial implementation uses core PyTorch tensor operations for the GCN and relation-specific R-GCN layers. This keeps the message aggregation and normalization steps explicit and inspectable. It does not yet depend on PyTorch Geometric.
+
+## Temporal evaluation protocol
+
+The experiment divides one generated event stream into three strictly ordered windows:
+
+1. Graph history: the earliest 40% of transactions, bounded by a timestamp cutoff. The graph is built only from auth, beneficiary, referral and transaction records with timestamps strictly earlier than this cutoff.
+2. Supervised training: 50% of the transactions remaining after the graph cutoff. Only labels belonging to this window are used to train the risk-ranking head.
+3. Test: the final chronological window. Its labels are read only after predictions have been generated, for metrics.
+
+Timestamps are kept together at each boundary. The actual shares can differ from the requested shares because all rows at a boundary timestamp stay on the same side.
+
+The graph is frozen at its cutoff for both supervised training and evaluation. For each later transaction, the model combines the historical embedding of its account with the existing point-in-time transaction feature vector. If an account was not represented in the historical snapshot, its graph embedding is zero and the model still receives the transaction features. No future account or relationship is inserted into the graph.
+
+## Leakage controls
+
+- The graph builder receives event tables only; labels are not an input.
+- Only records with timestamps strictly less than the graph cutoff are included. Events at the cutoff and later events are excluded.
+- Transaction IDs and account IDs are lookup keys, not input features.
+- The existing feature builder computes each transaction's behavioural features from earlier observations.
+- The supervised training labels are restricted to the middle time window.
+- Test labels are restricted to the final time window and are used only by the capacity metrics.
+- The graph remains unchanged while supervised training and test scoring run.
+
+The graph is a historical snapshot, not a continuously updated streaming model. This conservative setup makes the timing boundary auditable; it does not measure the benefit of online graph refreshes.
+
+## Model and metrics
+
+Both models use a class-weighted binary cross-entropy objective. The experiment uses a fixed seed, 30 training epochs and a 24-dimensional hidden representation by default. The command-line options allow the epoch count, hidden width, split shares and review capacity to be changed for controlled experiments.
+
+The GCN aggregates messages over the combined graph. The R-GCN applies relation-specific weights before aggregation, allowing device-sharing, transfers, referrals and transaction links to contribute differently.
+
+The output compares GCN, R-GCN and rules v2 at the same review capacity. It reports alerts, precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The rule thresholds are not tuned by this experiment.
+
+Run it with:
+
+    python -m pip install -e ".[gnn]"
+    python -m fraudlab.cli gnn --seed 19 --graph-share 0.4 --train-share 0.5 --capacity 50 --epochs 30
+
+A smaller CI smoke run uses the minimum supported population and two epochs. For the full suite, install dev, ml and gnn extras.
+
+## Interpretation boundaries
+
+The generator and abuse scenarios are synthetic and deliberately designed. A held-out chronological window from the same generator is not independent real-world validation. A good result would show performance on this simulation only; it would not establish that the model generalises to live payment systems, new fraud types or another company's customer network.
+
+The graph cutoff is fixed for the entire supervised and test period. This is intentionally simple and auditable, but it does not capture new graph edges formed during those later windows. Account embeddings for accounts absent from the graph are zero, so cold-start performance depends on the point-in-time transaction features.
+
+The experiment does not connect to payment rails and does not make allow, review, hold or block decisions. Reinforcement learning and review-budget optimization are not part of this implementation. They require a separate sequential environment with explicit state transitions, intervention outcomes, customer-friction costs and a held-out evaluation protocol.
+
+No performance figures are committed in this document. Metrics must be generated by the CLI and verified by CI before they are reported in the README or on a resume.

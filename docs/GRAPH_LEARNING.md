@@ -58,6 +58,16 @@ Run it with:
 
 A smaller CI smoke run uses the minimum supported population and two epochs. For the full suite, install dev, ml and gnn extras.
 
+## Multi-seed evaluation
+
+A single generated seed is useful for debugging, but the model comparison should not be selected from one synthetic scenario. Run a fixed-capacity sweep over multiple generator seeds:
+
+    python -m fraudlab.cli gnn-sweep --seeds 19 23 31 --capacity 50 --epochs 30
+
+Each seed regenerates the synthetic event bundle and repeats the same graph-history, supervised-training and final-test split. The output retains every per-seed result and reports mean and population standard deviation for precision@capacity, recall@capacity, false-positive rate@capacity, average precision, ROC-AUC and scenario recall.
+
+The sweep summarizes variability across the chosen generator seeds only. It does not provide confidence intervals for production behavior or independent validation against real fraud populations. Do not choose model architecture or thresholds by tuning repeatedly against the final reported seed set.
+
 ## Sequential investigation-budget optimization
 
 The RL extension uses the R-GCN trained on the same graph-history and supervised-training windows. Its frozen account embedding and risk score are combined with standardized point-in-time transaction features. The Gymnasium observation additionally contains the remaining investigation budget, queue progress and the current account's prior hold, mitigation and successful-verification state. Evaluation labels and scenario names are not included in observations.

@@ -179,7 +179,7 @@ def test_gnn_experiment_uses_separate_temporal_windows_and_returns_baselines():
         "rgcn_without_device_relations",
         "rgcn_without_payee_relations",
         "rgcn_without_transfer_relations",
-        "transaction_only_logistic_regression",
+        "engineered_feature_logistic_regression",
         "rules_v2",
     }
     assert result["edge_ablations_enabled"] is True

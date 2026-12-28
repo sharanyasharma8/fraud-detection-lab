@@ -97,11 +97,14 @@
 - Each baseline mule ring has two devices shared by its four members. Each mule account also makes small, unlabelled payments from a personal device.
 - The optional evolving-mule scenario uses unique devices and payees and a short chain of account-to-account transfers.
 - The graph-learning experiment builds a separate heterogeneous snapshot of accounts, transactions, devices and payees using only records strictly earlier than its graph cutoff.
-- The GCN ignores edge types; the R-GCN uses relation-specific message transformations. Both combine the historical account embedding with point-in-time transaction features.
+- The GCN ignores edge types; the R-GCN uses relation-specific message transformations. Both combine the historical account embedding with point-in-time transaction features. Optional edge ablations remove device, payee or transfer relation families.
 - Graph-learning labels are not used to construct the graph. Training labels come only from the middle time window; test labels are used only for metrics on the final time window.
 - The graph snapshot remains frozen during supervised training and test scoring. This is not an online graph update.
 - The RL simulator uses training labels only to calculate rewards. Holdout labels are used after greedy policy rollout for metrics and retrospective reward reporting; neither labels nor scenario names are observation features.
 - Review, step-up and hold consume one unit of a finite episode budget. Spending capacity on one transaction changes the available actions for subsequent transactions.
+- Successful fraud review/hold actions create a simulated account hold, and successful fraud step-up challenges create a mitigated-account state. Follow-up transactions from those accounts are automatically controlled without consuming more review budget.
+- Successful legitimate step-up verification creates a verified-account state. The account-state fields are included in subsequent observations.
+- The RL metrics count only explicit review-budget interventions; automated follow-up controls are reported separately.
 - Reward weights and the seeded step-up success rate are assumptions for simulation, not empirically calibrated customer-friction or financial-loss values.
 - The GNN and RL policies are evaluation experiments only. The existing policy engine remains the only simulated decision path in the main fraud pipeline.
 

@@ -175,6 +175,7 @@ def test_gnn_experiment_uses_separate_temporal_windows_and_returns_baselines():
     assert result["training"]["end_ts"] < result["test"]["start_ts"]
     assert set(result["models"]) == {
         "gcn",
+        "graphsage",
         "rgcn",
         "rgcn_without_device_relations",
         "rgcn_without_payee_relations",

@@ -345,9 +345,10 @@ def build_temporal_hetero_graph(events, cutoff_ts):
 
 def _graph_without_relations(graph, excluded_names):
     torch = _torch()
+    excluded_names = set(excluded_names)
     excluded = {
         index for index, name in enumerate(graph.relation_names)
-        if name in set(excluded_names)
+        if name in excluded_names
     }
     mask = torch.ones(graph.edge_type.shape[0], dtype=torch.bool)
     for relation in excluded:
@@ -625,6 +626,8 @@ def run_gnn_experiment(
     graph remains frozen at its cutoff throughout supervised training/testing.
     """
     _torch()
+    if not isinstance(include_ablations, bool):
+        raise ValueError("include_ablations must be a boolean")
     transaction_ids = _event_transaction_ids(events)
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("seed must be an integer")

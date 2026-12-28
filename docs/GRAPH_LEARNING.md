@@ -87,7 +87,7 @@ Tabular Q-learning uses a learning rate of 0.12 and discount factor of 0.95. Its
 
 \[
 Q(s,a) \leftarrow Q(s,a) + \alpha
-\left[r + \gamma \max_{a'} Q(s',a') - Q(s,a)\\right]
+\left[r + \gamma \max_{a'} Q(s',a') - Q(s,a)\right]
 \]
 
 DQN uses a 128/64-unit ReLU multilayer perceptron with four Q-values, Adam at a learning rate of 0.001 and Smooth L1 (Huber) loss. Experience replay holds up to 20,000 transitions; batches of 32 are sampled every 16 environment steps, and the target network is synchronized every 100 optimizer updates. Its exploration rate starts at 1.0 and decays by 0.9 per episode to a 0.05 floor. These are reproducible baseline settings, not tuned hyperparameters.

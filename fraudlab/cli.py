@@ -106,6 +106,31 @@ def run_gnn(seed, user_count, graph_share, train_share, capacity, epochs,
     return result
 
 
+def run_rl(seed, user_count, graph_share, train_share, budget_fraction,
+           gnn_epochs, hidden_channels, q_episodes, dqn_episodes):
+    from fraudlab.rl_optimization import run_rl_experiment
+
+    data = make_dataset(seed, user_count)
+    events = {
+        key: data[key]
+        for key in ("auth_events", "beneficiaries", "transactions", "referrals")
+    }
+    result = run_rl_experiment(
+        events,
+        data["labels"],
+        seed=seed,
+        graph_share=graph_share,
+        train_share=train_share,
+        budget_fraction=budget_fraction,
+        gnn_epochs=gnn_epochs,
+        hidden_channels=hidden_channels,
+        q_episodes=q_episodes,
+        dqn_episodes=dqn_episodes,
+    )
+    print(json.dumps(result, indent=2))
+    return result
+
+
 def run_rules(seed, user_count, capacity):
     from fraudlab.rule_comparison import compare_rule_versions
 
@@ -156,6 +181,19 @@ def main():
     gnn_parser.add_argument("--hidden-channels", type=int, default=24)
     gnn_parser.add_argument("--evolving-mules", action="store_true")
 
+    rl_parser = commands.add_parser(
+        "rl", help="Train Q-learning and DQN review-budget policies"
+    )
+    rl_parser.add_argument("--seed", type=int, default=19)
+    rl_parser.add_argument("--users", type=int, default=500)
+    rl_parser.add_argument("--graph-share", type=float, default=0.4)
+    rl_parser.add_argument("--train-share", type=float, default=0.5)
+    rl_parser.add_argument("--budget-fraction", type=float, default=0.05)
+    rl_parser.add_argument("--gnn-epochs", type=int, default=30)
+    rl_parser.add_argument("--hidden-channels", type=int, default=24)
+    rl_parser.add_argument("--q-episodes", type=int, default=30)
+    rl_parser.add_argument("--dqn-episodes", type=int, default=8)
+
     rule_parser = commands.add_parser(
         "rules", help="Compare rule versions on evolving mule activity"
     )
@@ -179,6 +217,12 @@ def main():
         run_gnn(
             args.seed, args.users, args.graph_share, args.train_share,
             args.capacity, args.epochs, args.hidden_channels, args.evolving_mules,
+        )
+    elif args.command == "rl":
+        run_rl(
+            args.seed, args.users, args.graph_share, args.train_share,
+            args.budget_fraction, args.gnn_epochs, args.hidden_channels,
+            args.q_episodes, args.dqn_episodes,
         )
     elif args.command == "rules":
         run_rules(args.seed, args.users, args.capacity)

@@ -42,7 +42,13 @@ Both models use a class-weighted binary cross-entropy objective. The experiment 
 
 The GCN aggregates messages over the combined graph. The R-GCN applies relation-specific weights before aggregation, allowing device-sharing, transfers, referrals and transaction links to contribute differently.
 
-The output compares GCN, R-GCN and rules v2 at the same review capacity. It reports alerts, precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The rule thresholds are not tuned by this experiment.
+The output compares GCN, R-GCN, a transaction-only Logistic Regression baseline and rules v2. All methods report precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The graph models, Logistic Regression and rules also report average precision (the ranking-based PR summary) and ROC-AUC over the complete final test window. The rule thresholds are not tuned by this experiment.
+
+Enable edge-type ablations to remove device, payee or account-transfer relationships one family at a time:
+
+    python -m fraudlab.cli gnn --seed 19 --capacity 50 --epochs 30 --ablations
+
+The ablations retain the same graph nodes, train/test transactions, feature inputs, model architecture and training settings. They remove only the selected relation family and its reverse edges. They are intended to measure sensitivity to each relationship type, not to establish causal importance.
 
 Run it with:
 
@@ -53,7 +59,7 @@ A smaller CI smoke run uses the minimum supported population and two epochs. For
 
 ## Sequential investigation-budget optimization
 
-The RL extension uses the R-GCN trained on the same graph-history and supervised-training windows. Its frozen account embedding and risk score are combined with standardized point-in-time transaction features. The Gymnasium observation additionally contains the remaining investigation budget and queue progress. Evaluation labels and scenario names are not included in observations.
+The RL extension uses the R-GCN trained on the same graph-history and supervised-training windows. Its frozen account embedding and risk score are combined with standardized point-in-time transaction features. The Gymnasium observation additionally contains the remaining investigation budget, queue progress and the current account's prior hold, mitigation and successful-verification state. Evaluation labels and scenario names are not included in observations.
 
 The action space contains:
 
@@ -62,11 +68,11 @@ The action space contains:
 - Step-up: spend one slot on a simulated additional verification. The environment deterministically models an 80% success rate for labelled fraud cases using a seeded transaction hash; this is a simulation assumption, not an empirical claim.
 - Hold: spend one slot to simulate temporarily holding the transaction.
 
-An intervention after the budget is exhausted is treated as allow and receives a small invalid-action penalty. Rewards encode missed simulated loss, prevented simulated loss, customer friction and the intervention cost. The numerical reward weights are design assumptions. They are not calibrated estimates of monetary loss or customer harm.
+An intervention after the budget is exhausted is treated as allow and receives a small invalid-action penalty. A successful fraud review or an explicit hold places the account in a simulated held state; successful fraud step-up challenges place it in a mitigated state. Later transactions from held or mitigated accounts are automatically held without consuming another review slot. A successful legitimate step-up marks the account as verified. These state transitions let one decision change the consequences of later transactions from the same account. Rewards encode missed simulated loss, prevented simulated loss, customer friction and the intervention cost. The numerical reward weights, account-level controls and challenge success assumptions are design assumptions. They are not calibrated estimates of monetary loss or customer harm.
 
-Tabular Q-learning discretizes the GNN risk score, network component size, pass-through ratio, remaining budget and queue position. DQN uses the continuous R-GCN embedding, risk score, transaction features and the same budget/queue state. Both agents train only on the middle chronological window. The final window is rolled out greedily without parameter updates. Its labels are read for metrics and a retrospective simulated reward only.
+Tabular Q-learning discretizes the GNN risk score, network component size, pass-through ratio, amount ratio, transaction velocity, remaining budget, queue position and account intervention state. DQN uses the continuous R-GCN embedding, risk score, transaction features and the same budget/queue state. Both agents train only on the middle chronological window. The final window is rolled out greedily without parameter updates. Its labels are read for metrics and a retrospective simulated reward only.
 
-The output compares tabular Q-learning and DQN with two non-RL baselines: selecting the top-K transactions by R-GCN score and the existing v2 rule queue, with K equal to the same review budget. The budget is applied to each held-out episode independently.
+The output compares tabular Q-learning and DQN with two non-RL baselines: selecting the top-K transactions by R-GCN score and the existing v2 rule queue, with K equal to the same review budget. Metrics for the learned policies count only explicit interventions that consume a review slot; subsequent automatic account controls are reported separately. The budget is applied to each held-out episode independently.
 
 Run the sequential experiment with:
 

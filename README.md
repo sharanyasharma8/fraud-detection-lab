@@ -71,7 +71,7 @@ Run the temporal graph-learning experiment:
     python -m pip install -e ".[gnn]"
     python -m fraudlab.cli gnn --seed 19 --graph-share 0.4 --train-share 0.5 --capacity 50 --epochs 30 --ablations
 
-The experiment builds a label-free graph snapshot from the earliest time window, trains on a later labelled window and evaluates on the final chronological holdout. It compares a GCN, a relation-aware R-GCN, a engineered-feature Logistic Regression baseline and the unchanged v2 rule queue at the same review capacity. Optional ablations remove device, payee or transfer relationship families. Full-test average precision and ROC-AUC complement the fixed-capacity metrics. The graph remains frozen at its cutoff, target events are represented by point-in-time features, and test labels are used only for evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for the data protocol and limitations.
+The experiment builds a label-free graph snapshot from the earliest time window, trains on a later labelled window and evaluates on the final chronological holdout. It compares GCN, GraphSAGE and a relation-aware R-GCN with an engineered-feature Logistic Regression baseline and the unchanged v2 rule queue at the same review capacity. Optional ablations remove device, payee or transfer relationship families. Full-test average precision and ROC-AUC complement the fixed-capacity metrics. The graph remains frozen at its cutoff, target events are represented by point-in-time features, and test labels are used only for evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for the data protocol and limitations.
 
 Run sequential investigation-budget optimization:
 

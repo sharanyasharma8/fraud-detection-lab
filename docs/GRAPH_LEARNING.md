@@ -5,6 +5,7 @@
 This experiment tests whether historical account relationships add useful signal to the existing point-in-time transaction features. It compares two graph encoders with the current v2 rule queue:
 
 - GCN: a two-layer graph convolution that treats the typed edges as one adjacency structure.
+- GraphSAGE: a two-layer neighborhood-aggregation model with separate root and mean-neighbor transforms.
 - R-GCN: a two-layer relational graph convolution with a separate transformation for each relationship type.
 - Rules v2: the existing explainable rule queue, unchanged.
 
@@ -40,7 +41,7 @@ The graph is a historical snapshot, not a continuously updated streaming model. 
 
 Both models use a class-weighted binary cross-entropy objective. The experiment uses a fixed seed, 30 training epochs and a 24-dimensional hidden representation by default. The command-line options allow the epoch count, hidden width, split shares and review capacity to be changed for controlled experiments.
 
-The GCN aggregates messages over the combined graph. The R-GCN applies relation-specific weights before aggregation, allowing device-sharing, transfers, referrals and transaction links to contribute differently.
+The GCN aggregates messages over the combined graph. GraphSAGE separately transforms the account's own representation and the mean of its neighbors. The R-GCN applies relation-specific weights before aggregation, allowing device-sharing, transfers, referrals and transaction links to contribute differently.
 
 The output compares GCN, R-GCN, a engineered-feature Logistic Regression baseline and rules v2. All methods report precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The graph models, Logistic Regression and rules also report average precision (the ranking-based PR summary) and ROC-AUC over the complete final test window. The rule thresholds are not tuned by this experiment.
 

@@ -348,7 +348,7 @@ def _train_dqn(rows, labels, states, budget, episodes, seed):
                     values = online(torch.tensor(observation, dtype=torch.float32).unsqueeze(0))
                     action = int(values.argmax(dim=1).item())
 
-            next_observation, reward, terminated, truncated, _ = train_env.step(action)
+            next_observation, reward, terminated, truncated, info = train_env.step(action)
             done = terminated or truncated
             replay.append((
                 observation.copy(),

@@ -27,7 +27,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - An optional Isolation Forest baseline with a chronological train/test split and comparison against the rules.
 - Versioned rule snapshots, including a comparison of the original rules with the coordinated-network rule on evolving mule activity.
 - Customer-friction counts by simulated control, including affected legitimate transactions, users and transaction value.
-- A temporal graph-learning experiment comparing GCN and relation-aware R-GCN risk ranking with the existing rule queue.
+- A temporal graph-learning experiment comparing GCN, GraphSAGE and relation-aware R-GCN risk ranking with the existing rule queue.
 - A Gymnasium investigation-budget simulator with tabular Q-learning and DQN policies using R-GCN account embeddings, point-in-time transaction features and remaining queue capacity.
 
 ## Run it

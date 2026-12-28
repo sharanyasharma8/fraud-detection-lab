@@ -97,6 +97,7 @@
 - Each baseline mule ring has two devices shared by its four members. Each mule account also makes small, unlabelled payments from a personal device.
 - The optional evolving-mule scenario uses unique devices and payees and a short chain of account-to-account transfers.
 - The graph-learning experiment builds a separate heterogeneous snapshot of accounts, transactions, devices and payees using only records strictly earlier than its graph cutoff.
+- The graph-model sweep repeats chronological graph/train/test evaluation across multiple generated seeds and reports per-seed metrics plus mean and standard deviation.
 - The GCN ignores edge types, GraphSAGE combines root and mean-neighbor transforms, and the R-GCN uses relation-specific message transformations. Both combine the historical account embedding with point-in-time transaction features. Optional edge ablations remove device, payee or transfer relation families.
 - Graph-learning labels are not used to construct the graph. Training labels come only from the middle time window; test labels are used only for metrics on the final time window.
 - The graph snapshot remains frozen during supervised training and test scoring. This is not an online graph update.

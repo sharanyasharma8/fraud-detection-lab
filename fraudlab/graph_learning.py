@@ -792,6 +792,38 @@ def run_gnn_experiment(
     )
     results["engineered_feature_logistic_regression"] = transaction_metrics
 
+    from sklearn.ensemble import GradientBoostingClassifier
+
+    gradient_model = GradientBoostingClassifier(
+        n_estimators=100,
+        learning_rate=0.05,
+        max_depth=2,
+        min_samples_leaf=10,
+        random_state=seed,
+    )
+    sample_weights = [
+        len(train_y) / (2 * positive_count) if label
+        else len(train_y) / (2 * negative_count)
+        for label in train_y
+    ]
+    train_feature_matrix = _matrix(train_rows)
+    test_feature_matrix = _matrix(test_rows)
+    gradient_model.fit(
+        train_feature_matrix, train_y, sample_weight=sample_weights
+    )
+    gradient_scores = gradient_model.predict_proba(test_feature_matrix)[:, 1].tolist()
+    gradient_ranked = sorted(
+        ((row["txn_id"], float(score)) for row, score in zip(test_rows, gradient_scores)),
+        key=lambda item: (-item[1], item[0]),
+    )
+    gradient_metrics = _capacity_metrics(
+        gradient_ranked, test_labels, len(test_rows), review_capacity
+    )
+    gradient_metrics["ranking"] = _ranking_metrics(
+        test_rows, test_labels, gradient_scores
+    )
+    results["gradient_boosting"] = gradient_metrics
+
     rule_ranked = []
     rule_scores = []
     for row in test_rows:

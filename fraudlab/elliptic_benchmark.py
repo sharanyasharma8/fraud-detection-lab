@@ -251,10 +251,33 @@ def _make_temporal_model(torch, architecture, input_dim, hidden_channels):
                 output.index_add_(0, target, messages)
             return output + self.bias
 
+    class DirectedGraphSAGELayer(nn.Module):
+        def __init__(self, in_channels, out_channels):
+            super().__init__()
+            self.root = nn.Linear(in_channels, out_channels)
+            self.neighbor = nn.Linear(in_channels, out_channels, bias=False)
+
+        def forward(self, x, edge_index, edge_type):
+            del edge_type
+            aggregate = torch.zeros_like(x)
+            if edge_index.shape[1]:
+                source, target = edge_index
+                aggregate.index_add_(0, target, x[source])
+                degree = torch.bincount(
+                    target, minlength=x.shape[0]
+                ).clamp_min(1)
+                aggregate = aggregate / degree.to(x.dtype).unsqueeze(1)
+            return self.root(x) + self.neighbor(aggregate)
+
     class TransactionGraphClassifier(nn.Module):
         def __init__(self):
             super().__init__()
-            layer = DirectedGCNLayer if architecture == "gcn" else DirectedRGCNLayer
+            if architecture == "gcn":
+                layer = DirectedGCNLayer
+            elif architecture == "sage":
+                layer = DirectedGraphSAGELayer
+            else:
+                layer = DirectedRGCNLayer
             self.layer1 = layer(input_dim, hidden_channels)
             self.layer2 = layer(hidden_channels, hidden_channels)
             self.dropout = nn.Dropout(0.2)
@@ -379,7 +402,7 @@ def run_elliptic_benchmark(
     loss_function = torch.nn.BCEWithLogitsLoss(pos_weight=positive_weight)
 
     graph_results = {}
-    for architecture in ("gcn", "rgcn"):
+    for architecture in ("gcn", "sage", "rgcn"):
         model = _make_temporal_model(
             torch, architecture, x.shape[1], hidden_channels
         )

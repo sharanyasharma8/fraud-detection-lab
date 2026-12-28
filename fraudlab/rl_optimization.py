@@ -199,6 +199,7 @@ class InvestigationBudgetEnv(gym.Env):
             "txn_id": txn_id,
             "action": action_name,
             "action_index": selected_action,
+            "requested_action_index": requested_action,
             "intervention_used": intervention_used,
             "automatic_control": automatic_control,
             "account_held": user_id in self.held_accounts,
@@ -271,9 +272,9 @@ def _run_tabular_policy(env, rows, graph_scores, q_values, training, rng, epsilo
                     env._account_status(rows[next_position].get("user_id")),
                 )
                 future = max(q_values[next_key])
-            executed_action = info["action_index"]
-            old = q_values[key][executed_action]
-            q_values[key][executed_action] = old + 0.12 * (
+            requested_action = info["requested_action_index"]
+            old = q_values[key][requested_action]
+            q_values[key][requested_action] = old + 0.12 * (
                 reward + 0.95 * future - old
             )
         action_rows.append((
@@ -351,7 +352,7 @@ def _train_dqn(rows, labels, states, budget, episodes, seed):
             done = terminated or truncated
             replay.append((
                 observation.copy(),
-                info["action_index"],
+                info["requested_action_index"],
                 float(reward),
                 next_observation.copy(),
                 float(done),

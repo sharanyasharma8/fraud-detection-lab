@@ -12,6 +12,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8,<9"]
 ml = ["scikit-learn>=1.4,<2"]
+gnn = ["torch>=2.2,<3", "scikit-learn>=1.4,<2"]
 
 [tool.setuptools]
 packages = ["fraudlab"]

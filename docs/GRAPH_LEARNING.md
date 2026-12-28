@@ -2,7 +2,7 @@
 
 ## Objective
 
-This experiment tests whether historical account relationships add useful signal to the existing point-in-time transaction features. It compares two graph encoders with the current v2 rule queue:
+This experiment tests whether historical account relationships add useful signal to the existing point-in-time transaction features. It compares three graph encoders with the current v2 rule queue:
 
 - GCN: a two-layer graph convolution that treats the typed edges as one adjacency structure.
 - GraphSAGE: a two-layer neighborhood-aggregation model with separate root and mean-neighbor transforms.
@@ -11,7 +11,7 @@ This experiment tests whether historical account relationships add useful signal
 
 The graph contains four node types: accounts, transactions, devices and payees. Typed edges represent account-initiated transactions, transaction-device links, transaction-payee links, successful account-device authentication, account-to-account transfers, referrals and payee additions. Node features are aggregate counts, amounts and activity summaries calculated from records available before the graph cutoff. Raw account, transaction, device and payee identifiers are used for indexing only.
 
-The initial implementation uses core PyTorch tensor operations for the GCN and relation-specific R-GCN layers. This keeps the message aggregation and normalization steps explicit and inspectable. It does not yet depend on PyTorch Geometric.
+The initial implementation uses core PyTorch tensor operations for all three graph architectures. This keeps message aggregation and normalization explicit and inspectable. It does not yet depend on PyTorch Geometric.
 
 ## Temporal evaluation protocol
 
@@ -39,11 +39,11 @@ The graph is a historical snapshot, not a continuously updated streaming model. 
 
 ## Model and metrics
 
-Both models use a class-weighted binary cross-entropy objective. The experiment uses a fixed seed, 30 training epochs and a 24-dimensional hidden representation by default. The command-line options allow the epoch count, hidden width, split shares and review capacity to be changed for controlled experiments.
+All three graph models use a class-weighted binary cross-entropy objective. The experiment uses a fixed seed, 30 training epochs and a 24-dimensional hidden representation by default. The command-line options allow the epoch count, hidden width, split shares and review capacity to be changed for controlled experiments.
 
 The GCN aggregates messages over the combined graph. GraphSAGE separately transforms the account's own representation and the mean of its neighbors. The R-GCN applies relation-specific weights before aggregation, allowing device-sharing, transfers, referrals and transaction links to contribute differently.
 
-The output compares GCN, R-GCN, a engineered-feature Logistic Regression baseline and rules v2. All methods report precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The graph models, Logistic Regression and rules also report average precision (the ranking-based PR summary) and ROC-AUC over the complete final test window. The rule thresholds are not tuned by this experiment.
+The output compares GCN, GraphSAGE, R-GCN, an engineered-feature Logistic Regression baseline and rules v2. All methods report precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The graph models, Logistic Regression and rules also report average precision (the ranking-based PR summary) and ROC-AUC over the complete final test window. The rule thresholds are not tuned by this experiment.
 
 Enable edge-type ablations to remove device, payee or account-transfer relationships one family at a time:
 

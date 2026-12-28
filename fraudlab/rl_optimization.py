@@ -31,7 +31,6 @@ from fraudlab.rules import score_transaction
 
 
 ACTION_NAMES = ("allow", "review", "step_up", "hold")
-ACTION_COST = {"allow": 0, "review": 1, "step_up": 1, "hold": 1}
 
 
 def _stable_fraction(value, seed):
@@ -518,9 +517,6 @@ def run_rl_experiment(
 
     train_budget = max(1, min(len(train_rows), math.ceil(len(train_rows) * budget_fraction)))
     test_budget = max(1, min(len(test_rows), math.ceil(len(test_rows) * budget_fraction)))
-    train_env = InvestigationBudgetEnv(
-        train_rows, train_labels, train_states, train_budget, seed=seed
-    )
     q_values = _train_tabular_q(
         train_rows,
         train_labels,
@@ -597,11 +593,15 @@ def run_rl_experiment(
 
     def policy_detail(name, actions, reward, budget):
         counts = _action_summary(actions)
-        spent = sum(counts[action] * ACTION_COST[action] for action in counts)
+        spent = sum(bool(row[2]) for row in actions)
+        automatic_controls = sum(
+            row[1] != "allow" and not row[2] for row in actions
+        )
         return {
             "total_simulated_reward": round(float(reward), 4),
             "budget": budget,
             "budget_used": spent,
+            "automatic_account_controls": automatic_controls,
             "action_counts": counts,
             "metrics": metrics[name],
         }

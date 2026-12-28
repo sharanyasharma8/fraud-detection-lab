@@ -49,7 +49,7 @@
               v
     Label-free pre-cutoff graph snapshot
               |
-              +------> GCN / R-GCN encoders
+              +------> GCN / GraphSAGE / R-GCN encoders
               |                 |
               |                 v
               |       Historical account embeddings

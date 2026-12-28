@@ -85,10 +85,10 @@ Tabular Q-learning discretizes the GNN risk score, network component size, pass-
 
 Tabular Q-learning uses a learning rate of 0.12 and discount factor of 0.95. Its exploration rate starts at 1.0, decays by 0.96 per episode and has a floor of 0.05. The update is:
 
-\\[
-Q(s,a) \\leftarrow Q(s,a) + \\alpha
-\\left[r + \\gamma \\max_{a'} Q(s',a') - Q(s,a)\\right]
-\\]
+\[
+Q(s,a) \leftarrow Q(s,a) + \alpha
+\left[r + \gamma \max_{a'} Q(s',a') - Q(s,a)\\right]
+\]
 
 DQN uses a 128/64-unit ReLU multilayer perceptron with four Q-values, Adam at a learning rate of 0.001 and Smooth L1 (Huber) loss. Experience replay holds up to 20,000 transitions; batches of 32 are sampled every 16 environment steps, and the target network is synchronized every 100 optimizer updates. Its exploration rate starts at 1.0 and decays by 0.9 per episode to a 0.05 floor. These are reproducible baseline settings, not tuned hyperparameters.
 

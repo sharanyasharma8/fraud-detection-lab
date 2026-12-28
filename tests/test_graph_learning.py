@@ -211,6 +211,7 @@ def test_gnn_experiment_uses_separate_temporal_windows_and_returns_baselines():
         "rgcn_without_payee_relations",
         "rgcn_without_transfer_relations",
         "engineered_feature_logistic_regression",
+        "gradient_boosting",
         "rules_v2",
     }
     assert result["edge_ablations_enabled"] is True

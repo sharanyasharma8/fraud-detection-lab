@@ -22,7 +22,7 @@ class EllipticGraphData:
     edge_index: np.ndarray
     edge_type: np.ndarray
     local_feature_columns: tuple
-    skipped_unknown_edges: int
+    skipped_missing_node_edges: int
     skipped_same_time_edges: int
 
 
@@ -145,7 +145,7 @@ def load_elliptic_dataset(features_path, classes_path, edges_path):
     sources = []
     targets = []
     relation_types = []
-    skipped_unknown_edges = 0
+    skipped_missing_node_edges = 0
     skipped_same_time_edges = 0
 
     with edges_path.open("r", newline="", encoding="utf-8-sig") as handle:
@@ -161,7 +161,7 @@ def load_elliptic_dataset(features_path, classes_path, edges_path):
             left = index_by_id.get(left_id)
             right = index_by_id.get(right_id)
             if left is None or right is None:
-                skipped_unknown_edges += 1
+                skipped_missing_node_edges += 1
                 continue
 
             left_time = int(time_steps[left])
@@ -194,7 +194,7 @@ def load_elliptic_dataset(features_path, classes_path, edges_path):
         edge_index=edge_index,
         edge_type=edge_type,
         local_feature_columns=tuple(local_columns),
-        skipped_unknown_edges=skipped_unknown_edges,
+        skipped_missing_node_edges=skipped_missing_node_edges,
         skipped_same_time_edges=skipped_same_time_edges,
     )
 
@@ -436,7 +436,7 @@ def run_elliptic_benchmark(
             "transactions": int(len(data.transaction_ids)),
             "local_feature_count": int(data.local_features.shape[1]),
             "directed_past_edges": int(data.edge_index.shape[1]),
-            "skipped_unknown_edges": int(data.skipped_unknown_edges),
+            "skipped_missing_node_edges": int(data.skipped_missing_node_edges),
             "skipped_same_time_edges": int(data.skipped_same_time_edges),
             "training_labelled_transactions": int(np.sum(train_mask)),
             "training_illicit": positive_count,

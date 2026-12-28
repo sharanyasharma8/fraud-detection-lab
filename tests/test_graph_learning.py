@@ -6,6 +6,7 @@ torch = pytest.importorskip("torch")
 
 from fraudlab.graph_learning import (
     RELATION_NAMES,
+    _graph_without_relations,
     build_temporal_hetero_graph,
     run_gnn_experiment,
 )
@@ -126,6 +127,28 @@ def test_graph_tensors_are_finite_and_relations_are_typed():
     assert len(graph.relation_names) == len(RELATION_NAMES)
     assert set(graph.edge_type.tolist()).issubset(set(range(len(RELATION_NAMES))))
     assert sum(graph.edge_counts.values()) == graph.edge_index.shape[1]
+
+
+def test_graph_ablation_removes_both_directions_of_selected_relations():
+    data = make_dataset(19, user_count=238)
+    graph = build_temporal_hetero_graph(
+        _events(data),
+        cutoff_ts=1_735_689_600 + 15 * 86_400,
+    )
+    without_devices = _graph_without_relations(
+        graph,
+        ("transaction_used_device", "device_used_by_transaction",
+         "account_authenticated_with_device", "device_authenticated_account"),
+    )
+
+    assert without_devices.edge_counts["transaction_used_device"] == 0
+    assert without_devices.edge_counts["device_used_by_transaction"] == 0
+    assert without_devices.edge_counts["account_authenticated_with_device"] == 0
+    assert without_devices.edge_counts["device_authenticated_account"] == 0
+    assert without_devices.edge_counts["account_initiated_transaction"] == (
+        graph.edge_counts["account_initiated_transaction"]
+    )
+    assert without_devices.edge_index.shape[1] < graph.edge_index.shape[1]
 
 
 def test_gnn_experiment_uses_separate_temporal_windows_and_returns_baselines():

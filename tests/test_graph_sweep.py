@@ -24,6 +24,7 @@ def test_multi_seed_sweep_aggregates_fixed_capacity_results():
         "graphsage",
         "rgcn",
         "engineered_feature_logistic_regression",
+        "gradient_boosting",
         "rules_v2",
     }
     for metrics in result["summary"].values():

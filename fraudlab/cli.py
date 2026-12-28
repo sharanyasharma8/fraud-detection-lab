@@ -132,6 +132,26 @@ def run_rl(seed, user_count, graph_share, train_share, budget_fraction,
     return result
 
 
+def run_elliptic(features_path, classes_path, edges_path, train_end_step,
+                 capacity, epochs, hidden_channels, seed):
+    from fraudlab.elliptic_benchmark import (
+        load_elliptic_dataset,
+        run_elliptic_benchmark,
+    )
+
+    data = load_elliptic_dataset(features_path, classes_path, edges_path)
+    result = run_elliptic_benchmark(
+        data,
+        train_end_step=train_end_step,
+        review_capacity=capacity,
+        epochs=epochs,
+        hidden_channels=hidden_channels,
+        seed=seed,
+    )
+    print(json.dumps(result, indent=2))
+    return result
+
+
 def run_rules(seed, user_count, capacity):
     from fraudlab.rule_comparison import compare_rule_versions
 
@@ -197,6 +217,24 @@ def main():
     rl_parser.add_argument("--q-episodes", type=int, default=30)
     rl_parser.add_argument("--dqn-episodes", type=int, default=8)
 
+    elliptic_parser = commands.add_parser(
+        "elliptic", help="Run the external Elliptic++ temporal graph benchmark"
+    )
+    elliptic_parser.add_argument(
+        "--features", default="data/ellipticplusplus/txs_features.csv"
+    )
+    elliptic_parser.add_argument(
+        "--classes", default="data/ellipticplusplus/txs_classes.csv"
+    )
+    elliptic_parser.add_argument(
+        "--edges", default="data/ellipticplusplus/txs_edgelist.csv"
+    )
+    elliptic_parser.add_argument("--train-end-step", type=int, default=34)
+    elliptic_parser.add_argument("--capacity", type=int, default=200)
+    elliptic_parser.add_argument("--epochs", type=int, default=30)
+    elliptic_parser.add_argument("--hidden-channels", type=int, default=32)
+    elliptic_parser.add_argument("--seed", type=int, default=19)
+
     rule_parser = commands.add_parser(
         "rules", help="Compare rule versions on evolving mule activity"
     )
@@ -227,6 +265,11 @@ def main():
             args.seed, args.users, args.graph_share, args.train_share,
             args.budget_fraction, args.gnn_epochs, args.hidden_channels,
             args.q_episodes, args.dqn_episodes,
+        )
+    elif args.command == "elliptic":
+        run_elliptic(
+            args.features, args.classes, args.edges, args.train_end_step,
+            args.capacity, args.epochs, args.hidden_channels, args.seed,
         )
     elif args.command == "rules":
         run_rules(args.seed, args.users, args.capacity)

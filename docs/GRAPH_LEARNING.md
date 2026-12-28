@@ -43,7 +43,7 @@ All three graph models use a class-weighted binary cross-entropy objective. The 
 
 The GCN aggregates messages over the combined graph. GraphSAGE separately transforms the account's own representation and the mean of its neighbors. The R-GCN applies relation-specific weights before aggregation, allowing device-sharing, transfers, referrals and transaction links to contribute differently.
 
-The output compares GCN, GraphSAGE, R-GCN, an engineered-feature Logistic Regression baseline and rules v2. All methods report precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The graph models, Logistic Regression and rules also report average precision (the ranking-based PR summary) and ROC-AUC over the complete final test window. The rule thresholds are not tuned by this experiment.
+The output compares GCN, GraphSAGE, R-GCN, engineered-feature Logistic Regression, class-weighted Gradient Boosting and rules v2. All methods report precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The graph models, Logistic Regression and rules also report average precision (the ranking-based PR summary) and ROC-AUC over the complete final test window. The rule thresholds are not tuned by this experiment.
 
 Enable edge-type ablations to remove device, payee or account-transfer relationships one family at a time:
 

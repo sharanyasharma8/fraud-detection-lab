@@ -80,6 +80,13 @@ Run sequential investigation-budget optimization:
 
 The RL experiment first trains an R-GCN on the middle chronological window. Its frozen account embeddings and risk scores become part of the agent state, together with standardized point-in-time transaction features, remaining review budget and queue progress. The Gymnasium environment simulates allow, manual review, step-up verification and hold actions. Each explicit intervention consumes one review slot. Successful review/hold actions can place an account into a simulated held state, while successful fraud step-up challenges mitigate that account's later activity. Subsequent account controls do not consume additional review slots and their customer-friction assumptions are documented. Tabular Q-learning and DQN are compared on the final holdout against GNN top-K review and the existing rules at the same budget. Simulator rewards use synthetic labels only during training; holdout labels are used only for retrospective evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for reward assumptions and limitations.
 
+Run the external Elliptic++ temporal graph benchmark:
+
+    python -m pip install -e ".[gnn]"
+    python -m fraudlab.cli elliptic --train-end-step 34 --capacity 200 --epochs 30
+
+Download the official `txs_features.csv`, `txs_classes.csv` and `txs_edgelist.csv` files from the [Elliptic++ repository](https://github.com/git-disl/EllipticPlusPlus) and place them in `data/ellipticplusplus/`. The benchmark uses local transaction features only, fits preprocessing on the training history and passes graph messages strictly from earlier time steps to later ones. It compares GCN and R-GCN with local-feature Logistic Regression using the time-step 1–34 / 35–49 split. Elliptic++ is a Bitcoin blockchain dataset, not a customer-payment dataset; interpret its results separately. See [docs/ELLIPTIC_BENCHMARK.md](docs/ELLIPTIC_BENCHMARK.md).
+
 Compare the rule versions:
 
     python -m fraudlab.cli rules --seed 19
@@ -177,6 +184,7 @@ fraudlab/adapters.py maps finalized payment, capture, UPI transfer, bill payment
       anomaly.py
       graph_learning.py
       rl_optimization.py
+      elliptic_benchmark.py
       model_comparison.py
       rule_comparison.py
       generator.py

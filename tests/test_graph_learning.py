@@ -139,7 +139,37 @@ def test_graph_ablation_removes_both_directions_of_selected_relations():
         graph,
         ("transaction_used_device", "device_used_by_transaction",
          "account_authenticated_with_device", "device_authenticated_account"),
+        {"account": (6, 11), "device": (4, 5, 6)},
     )
+    without_payees = _graph_without_relations(
+        graph,
+        ("transaction_paid_payee", "payee_received_transaction",
+         "account_added_payee", "payee_added_by_account"),
+        {"account": (10,), "payee": (4, 5, 6)},
+    )
+    without_transfers = _graph_without_relations(
+        graph,
+        ("account_transferred_to_account", "account_received_transfer_from_account"),
+        {"account": (8, 9)},
+    )
+
+    account_nodes = [
+        index for index, node_type in enumerate(graph.node_types)
+        if node_type == "account"
+    ]
+    device_nodes = [
+        index for index, node_type in enumerate(graph.node_types)
+        if node_type == "device"
+    ]
+    payee_nodes = [
+        index for index, node_type in enumerate(graph.node_types)
+        if node_type == "payee"
+    ]
+    assert torch.all(without_devices.node_features[account_nodes][:, [6, 11]] == 0)
+    assert torch.all(without_devices.node_features[device_nodes][:, 4:7] == 0)
+    assert torch.all(without_payees.node_features[account_nodes][:, [10]] == 0)
+    assert torch.all(without_payees.node_features[payee_nodes][:, 4:7] == 0)
+    assert torch.all(without_transfers.node_features[account_nodes][:, [8, 9]] == 0)
 
     assert without_devices.edge_counts["transaction_used_device"] == 0
     assert without_devices.edge_counts["device_used_by_transaction"] == 0

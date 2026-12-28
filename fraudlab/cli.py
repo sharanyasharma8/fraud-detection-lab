@@ -83,6 +83,29 @@ def run_models(train_seed, test_seed, user_count, capacity, evolving_mules):
     return result
 
 
+def run_gnn(seed, user_count, graph_share, train_share, capacity, epochs,
+            hidden_channels, evolving_mules):
+    from fraudlab.graph_learning import run_gnn_experiment
+
+    data = make_dataset(seed, user_count, evolving_mules)
+    events = {
+        key: data[key]
+        for key in ("auth_events", "beneficiaries", "transactions", "referrals")
+    }
+    result = run_gnn_experiment(
+        events,
+        data["labels"],
+        seed=seed,
+        graph_share=graph_share,
+        train_share=train_share,
+        review_capacity=capacity,
+        epochs=epochs,
+        hidden_channels=hidden_channels,
+    )
+    print(json.dumps(result, indent=2))
+    return result
+
+
 def run_rules(seed, user_count, capacity):
     from fraudlab.rule_comparison import compare_rule_versions
 
@@ -121,6 +144,18 @@ def main():
     model_parser.add_argument("--capacity", type=int, default=50)
     model_parser.add_argument("--evolving-mules", action="store_true")
 
+    gnn_parser = commands.add_parser(
+        "gnn", help="Compare temporal GCN and R-GCN models with the rule queue"
+    )
+    gnn_parser.add_argument("--seed", type=int, default=19)
+    gnn_parser.add_argument("--users", type=int, default=500)
+    gnn_parser.add_argument("--graph-share", type=float, default=0.4)
+    gnn_parser.add_argument("--train-share", type=float, default=0.5)
+    gnn_parser.add_argument("--capacity", type=int, default=50)
+    gnn_parser.add_argument("--epochs", type=int, default=30)
+    gnn_parser.add_argument("--hidden-channels", type=int, default=24)
+    gnn_parser.add_argument("--evolving-mules", action="store_true")
+
     rule_parser = commands.add_parser(
         "rules", help="Compare rule versions on evolving mule activity"
     )
@@ -139,6 +174,11 @@ def main():
         run_models(
             args.train_seed, args.test_seed, args.users,
             args.capacity, args.evolving_mules,
+        )
+    elif args.command == "gnn":
+        run_gnn(
+            args.seed, args.users, args.graph_share, args.train_share,
+            args.capacity, args.epochs, args.hidden_channels, args.evolving_mules,
         )
     elif args.command == "rules":
         run_rules(args.seed, args.users, args.capacity)

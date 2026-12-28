@@ -41,6 +41,8 @@ def test_environment_exposes_no_labels_and_spends_budget_sequentially():
 
     next_observation, reward, terminated, truncated, first_info = env.step(3)
     assert first_info["action"] == "hold"
+    assert first_info["requested_action_index"] == 3
+    assert first_info["action_index"] == 3
     assert first_info["intervention_used"] is True
     assert first_info["budget_used"] == 1
     assert first_info["account_held"] is True
@@ -52,6 +54,8 @@ def test_environment_exposes_no_labels_and_spends_budget_sequentially():
 
     _, second_reward, terminated, _, second_info = env.step(2)
     assert second_info["action"] == "hold"
+    assert second_info["requested_action_index"] == 2
+    assert second_info["action_index"] == 3
     assert second_info["automatic_control"] is True
     assert second_info["intervention_used"] is False
     assert second_info["budget_used"] == 1
@@ -60,6 +64,8 @@ def test_environment_exposes_no_labels_and_spends_budget_sequentially():
 
     _, third_reward, terminated, _, third_info = env.step(1)
     assert third_info["action"] == "allow"
+    assert third_info["requested_action_index"] == 1
+    assert third_info["action_index"] == 0
     assert third_info["invalid_intervention"] is True
     assert third_info["budget_used"] == 1
     assert third_reward < 0

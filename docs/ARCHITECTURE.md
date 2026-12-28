@@ -64,6 +64,25 @@
                                 v
                   Compare at fixed review capacity
 
+    Frozen R-GCN account embeddings + risk scores
+              |
+              v
+    Gymnasium investigation-budget environment
+              |
+       allow / review / step-up / hold
+              |
+       remaining budget changes per action
+              |
+       +------+------+
+       |             |
+       v             v
+    Tabular Q       DQN
+       |             |
+       +------+------+
+              |
+              v
+    Compare with R-GCN top-K and v2 rules
+
 ## Boundaries
 
 - Labels are kept in a separate table and are only read by the evaluator.
@@ -80,7 +99,11 @@
 - The graph-learning experiment builds a separate heterogeneous snapshot of accounts, transactions, devices and payees using only records strictly earlier than its graph cutoff.
 - The GCN ignores edge types; the R-GCN uses relation-specific message transformations. Both combine the historical account embedding with point-in-time transaction features.
 - Graph-learning labels are not used to construct the graph. Training labels come only from the middle time window; test labels are used only for metrics on the final time window.
-- The graph snapshot remains frozen during supervised training and test scoring. This is not an online graph update or a live payment-control policy.
+- The graph snapshot remains frozen during supervised training and test scoring. This is not an online graph update.
+- The RL simulator uses training labels only to calculate rewards. Holdout labels are used after greedy policy rollout for metrics and retrospective reward reporting; neither labels nor scenario names are observation features.
+- Review, step-up and hold consume one unit of a finite episode budget. Spending capacity on one transaction changes the available actions for subsequent transactions.
+- Reward weights and the seeded step-up success rate are assumptions for simulation, not empirically calibrated customer-friction or financial-loss values.
+- The GNN and RL policies are evaluation experiments only. The existing policy engine remains the only simulated decision path in the main fraud pipeline.
 
 ## Main tables
 

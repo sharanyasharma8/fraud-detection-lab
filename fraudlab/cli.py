@@ -84,7 +84,7 @@ def run_models(train_seed, test_seed, user_count, capacity, evolving_mules):
 
 
 def run_gnn(seed, user_count, graph_share, train_share, capacity, epochs,
-            hidden_channels, evolving_mules):
+            hidden_channels, evolving_mules, include_ablations):
     from fraudlab.graph_learning import run_gnn_experiment
 
     data = make_dataset(seed, user_count, evolving_mules)
@@ -101,6 +101,7 @@ def run_gnn(seed, user_count, graph_share, train_share, capacity, epochs,
         review_capacity=capacity,
         epochs=epochs,
         hidden_channels=hidden_channels,
+        include_ablations=include_ablations,
     )
     print(json.dumps(result, indent=2))
     return result
@@ -180,6 +181,8 @@ def main():
     gnn_parser.add_argument("--epochs", type=int, default=30)
     gnn_parser.add_argument("--hidden-channels", type=int, default=24)
     gnn_parser.add_argument("--evolving-mules", action="store_true")
+    gnn_parser.add_argument("--ablations", action="store_true",
+                            help="Run R-GCN edge-type ablations")
 
     rl_parser = commands.add_parser(
         "rl", help="Train Q-learning and DQN review-budget policies"
@@ -217,6 +220,7 @@ def main():
         run_gnn(
             args.seed, args.users, args.graph_share, args.train_share,
             args.capacity, args.epochs, args.hidden_channels, args.evolving_mules,
+            args.ablations,
         )
     elif args.command == "rl":
         run_rl(

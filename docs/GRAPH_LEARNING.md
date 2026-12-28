@@ -42,7 +42,7 @@ Both models use a class-weighted binary cross-entropy objective. The experiment 
 
 The GCN aggregates messages over the combined graph. The R-GCN applies relation-specific weights before aggregation, allowing device-sharing, transfers, referrals and transaction links to contribute differently.
 
-The output compares GCN, R-GCN, a transaction-only Logistic Regression baseline and rules v2. All methods report precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The graph models, Logistic Regression and rules also report average precision (the ranking-based PR summary) and ROC-AUC over the complete final test window. The rule thresholds are not tuned by this experiment.
+The output compares GCN, R-GCN, a engineered-feature Logistic Regression baseline and rules v2. All methods report precision@capacity, recall@capacity, false-positive rate@capacity and recall by labelled scenario. The graph models, Logistic Regression and rules also report average precision (the ranking-based PR summary) and ROC-AUC over the complete final test window. The rule thresholds are not tuned by this experiment.
 
 Enable edge-type ablations to remove device, payee or account-transfer relationships one family at a time:
 

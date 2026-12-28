@@ -49,7 +49,7 @@ Enable edge-type ablations to remove device, payee or account-transfer relations
 
     python -m fraudlab.cli gnn --seed 19 --capacity 50 --epochs 30 --ablations
 
-The ablations retain the same graph nodes, train/test transactions, feature inputs, model architecture and training settings. They remove only the selected relation family and its reverse edges. They are intended to measure sensitivity to each relationship type, not to establish causal importance.
+The ablations retain the same graph nodes, train/test transactions, model architecture and training settings. They remove the selected relation family and its reverse edges, and zero the matching graph-node aggregate channels (account device/authentication counts, payee counts, or inbound/outbound transfer counts). The separate point-in-time transaction feature vector is held constant across variants, so these are graph-message-passing ablations rather than removals of every device/payee/transfer signal from the complete model. They measure sensitivity to graph-side relationship information, not causal importance.
 
 Run it with:
 

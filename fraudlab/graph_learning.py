@@ -748,7 +748,7 @@ def run_gnn_experiment(
     transaction_metrics["ranking"] = _ranking_metrics(
         test_rows, test_labels, transaction_scores
     )
-    results["transaction_only_logistic_regression"] = transaction_metrics
+    results["engineered_feature_logistic_regression"] = transaction_metrics
 
     rule_ranked = []
     rule_scores = []

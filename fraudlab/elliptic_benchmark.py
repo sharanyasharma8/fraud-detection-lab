@@ -425,7 +425,8 @@ def run_elliptic_benchmark(
             scores = torch.sigmoid(
                 model(x, edge_index, edge_type)[test_indices]
             ).cpu().numpy()
-        graph_results[architecture] = _ranking_metrics(
+        result_name = "graphsage" if architecture == "sage" else architecture
+        graph_results[result_name] = _ranking_metrics(
             test_y, scores, review_capacity
         )
 

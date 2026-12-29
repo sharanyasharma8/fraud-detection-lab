@@ -5,6 +5,7 @@ import pytest
 torch = pytest.importorskip("torch")
 
 from fraudlab.elliptic_benchmark import (
+    _make_temporal_model,
     load_elliptic_dataset,
     run_elliptic_benchmark,
 )
@@ -88,6 +89,29 @@ def test_loader_keeps_local_features_and_builds_only_past_directed_edges(tmp_pat
         for source, target in zip(data.edge_index[0], data.edge_index[1])
     )
 
+
+
+def test_directed_gcn_does_not_propagate_future_features_to_past_nodes():
+    torch.manual_seed(19)
+    model = _make_temporal_model(torch, "gcn", input_dim=2, hidden_channels=8)
+    model.eval()
+    features = torch.tensor(
+        [[0.1, 0.2], [0.3, 0.4], [0.5, 0.6], [0.7, 0.8]],
+        dtype=torch.float32,
+    )
+    # Nodes 0 and 1 are historical; nodes 2 and 3 are later.
+    edge_index = torch.tensor(
+        [[0, 1, 0, 2], [1, 2, 3, 3]], dtype=torch.long
+    )
+    edge_type = torch.zeros(edge_index.shape[1], dtype=torch.long)
+
+    with torch.no_grad():
+        original_scores = model(features, edge_index, edge_type)[:2]
+        changed_features = features.clone()
+        changed_features[2:] = changed_features[2:] + 1000.0
+        changed_scores = model(changed_features, edge_index, edge_type)[:2]
+
+    torch.testing.assert_close(original_scores, changed_scores)
 
 def test_external_benchmark_uses_temporal_holdout_and_returns_comparisons(tmp_path):
     features_path, classes_path, edges_path = _dataset_files(tmp_path)

@@ -208,21 +208,31 @@ def _make_temporal_model(torch, architecture, input_dim, hidden_channels):
     class DirectedGCNLayer(nn.Module):
         def __init__(self, in_channels, out_channels):
             super().__init__()
-            self.root = nn.Linear(in_channels, out_channels, bias=False)
-            self.message = nn.Linear(in_channels, out_channels, bias=False)
+            self.linear = nn.Linear(in_channels, out_channels, bias=False)
             self.bias = nn.Parameter(torch.zeros(out_channels))
 
         def forward(self, x, edge_index, edge_type):
             del edge_type
-            output = self.root(x)
-            if edge_index.shape[1]:
-                source, target = edge_index
-                degree = torch.bincount(
-                    target, minlength=x.shape[0]
-                ).clamp_min(1)
-                messages = self.message(x[source])
-                messages = messages / degree[target].to(x.dtype).unsqueeze(1)
-                output.index_add_(0, target, messages)
+            node_count = x.shape[0]
+            loops = torch.arange(node_count, device=x.device)
+            source = torch.cat((edge_index[0], loops))
+            target = torch.cat((edge_index[1], loops))
+
+            # In-degree normalization is computed on the time-directed graph.
+            # A source node's in-degree only depends on its own history, so
+            # future outgoing edges cannot change a past node's representation.
+            degree = torch.bincount(
+                target, minlength=node_count
+            ).to(x.dtype).clamp_min(1)
+            normalization = degree[source].rsqrt() * degree[target].rsqrt()
+            messages = self.linear(x[source])
+            messages = messages * normalization.unsqueeze(1)
+            output = torch.zeros(
+                (node_count, messages.shape[1]),
+                dtype=x.dtype,
+                device=x.device,
+            )
+            output.index_add_(0, target, messages)
             return output + self.bias
 
     class DirectedRGCNLayer(nn.Module):

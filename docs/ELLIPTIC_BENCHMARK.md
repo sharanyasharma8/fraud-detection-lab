@@ -43,7 +43,7 @@ This makes the message-passing graph time-respecting. A node can receive message
 
 The benchmark trains:
 
-- GCN: two directed message-passing layers that combine both edge relations.
+- GCN: two directed normalized-convolution layers with self-loops. In-degree normalization preserves the historical message direction without allowing later nodes to influence earlier representations.
 - GraphSAGE: two directed mean-neighbor aggregation layers with separate root and neighbor transforms.
 - R-GCN: two directed message-passing layers with separate weights for the two original edge orientations.
 - Local-feature Logistic Regression: a non-graph baseline using the same local feature columns and chronological label split.

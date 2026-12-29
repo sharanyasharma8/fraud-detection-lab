@@ -102,6 +102,10 @@ def test_rl_experiment_trains_and_compares_sequential_policies():
     assert result["training"]["legitimate_transactions"] > 0
     assert result["test"]["transactions"] > 0
     assert result["action_space"] == list(ACTION_NAMES)
+    assert "discretized R-GCN risk score" in result["state_components"]["tabular_q_learning"]
+    assert "R-GCN account embedding" not in result["state_components"]["tabular_q_learning"]
+    assert "R-GCN account embedding" in result["state_components"]["dqn"]
+    assert "standardized point-in-time transaction features" in result["state_components"]["dqn"]
     assert set(result["policies"]) == {
         "tabular_q_learning", "dqn", "gnn_top_k_review", "rules_v2"
     }

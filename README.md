@@ -28,7 +28,7 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Versioned rule snapshots, including a comparison of the original rules with the coordinated-network rule on evolving mule activity.
 - Customer-friction counts by simulated control, including affected legitimate transactions, users and transaction value.
 - A temporal graph-learning experiment comparing GCN, GraphSAGE and relation-aware R-GCN risk ranking with the existing rule queue.
-- A Gymnasium investigation-budget simulator with tabular Q-learning and DQN policies using R-GCN account embeddings, point-in-time transaction features and remaining queue capacity.
+- A Gymnasium investigation-budget simulator comparing tabular Q-learning over discretized graph and behavioural signals with DQN over continuous R-GCN embeddings and point-in-time transaction features, both constrained by a finite review budget.
 
 ## Run it
 
@@ -84,7 +84,7 @@ Run sequential investigation-budget optimization:
     python -m pip install -e ".[rl]"
     python -m fraudlab.cli rl --seed 19 --budget-fraction 0.05 --gnn-epochs 30 --q-episodes 30 --dqn-episodes 8
 
-The RL experiment first trains an R-GCN on the middle chronological window. Its frozen account embeddings and risk scores become part of the agent state, together with standardized point-in-time transaction features, remaining review budget and queue progress. The Gymnasium environment simulates allow, manual review, step-up verification and hold actions. Each explicit intervention consumes one review slot. Successful review/hold actions can place an account into a simulated held state, while successful fraud step-up challenges mitigate that account's later activity. Subsequent account controls do not consume additional review slots and their customer-friction assumptions are documented. Tabular Q-learning and DQN are compared on the final holdout against GNN top-K review and the existing rules at the same budget. Simulator rewards use synthetic labels only during training; holdout labels are used only for retrospective evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for reward assumptions and limitations.
+The RL experiment first trains an R-GCN on the middle chronological window. The DQN receives frozen account embeddings, graph risk scores and standardized point-in-time transaction features. Tabular Q-learning instead uses discretized graph risk, network component size, pass-through ratio, amount ratio and transaction velocity. Both policies also account for remaining review budget, queue position and prior account-control state. The Gymnasium environment simulates allow, manual review, step-up verification and hold actions. Each explicit intervention consumes one review slot. Successful review/hold actions can place an account into a simulated held state, while successful fraud step-up challenges mitigate that account's later activity. Subsequent account controls do not consume additional review slots and their customer-friction assumptions are documented. Tabular Q-learning and DQN are compared on the final holdout against GNN top-K review and the existing rules at the same budget. Simulator rewards use synthetic labels only during training; holdout labels are used only for retrospective evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for reward assumptions and limitations.
 
 Run the external Elliptic++ temporal graph benchmark:
 

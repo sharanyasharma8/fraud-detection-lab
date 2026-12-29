@@ -31,6 +31,8 @@ from fraudlab.rules import score_transaction
 
 
 ACTION_NAMES = ("allow", "review", "step_up", "hold")
+FRAUD_STEP_UP_SUCCESS_RATE = 0.8
+LEGIT_STEP_UP_VERIFICATION_RATE = 0.98
 
 
 def _stable_fraction(value, seed):
@@ -174,7 +176,7 @@ class InvestigationBudgetEnv(gym.Env):
             elif action_name == "step_up":
                 outcome = _stable_fraction(txn_id, self.seed_value)
                 if is_fraud:
-                    intercepted = outcome < 0.8
+                    intercepted = outcome < FRAUD_STEP_UP_SUCCESS_RATE
                     reward = (
                         0.95 + 0.8 * loss_scale
                         if intercepted else -0.55 - 0.5 * loss_scale
@@ -182,7 +184,7 @@ class InvestigationBudgetEnv(gym.Env):
                     if intercepted:
                         self.mitigated_accounts.add(user_id)
                 else:
-                    verified = outcome < 0.98
+                    verified = outcome < LEGIT_STEP_UP_VERIFICATION_RATE
                     reward = -0.16 if verified else -0.6
                     if verified:
                         self.verified_accounts.add(user_id)
@@ -200,6 +202,7 @@ class InvestigationBudgetEnv(gym.Env):
             "action": action_name,
             "action_index": selected_action,
             "requested_action_index": requested_action,
+            "learning_action_index": 3 if automatic_control else requested_action,
             "intervention_used": intervention_used,
             "automatic_control": automatic_control,
             "account_held": user_id in self.held_accounts,
@@ -272,7 +275,7 @@ def _run_tabular_policy(env, rows, graph_scores, q_values, training, rng, epsilo
                     env._account_status(rows[next_position].get("user_id")),
                 )
                 future = max(q_values[next_key])
-            requested_action = info["requested_action_index"]
+            requested_action = info["learning_action_index"]
             old = q_values[key][requested_action]
             q_values[key][requested_action] = old + 0.12 * (
                 reward + 0.95 * future - old
@@ -352,7 +355,7 @@ def _train_dqn(rows, labels, states, budget, episodes, seed):
             done = terminated or truncated
             replay.append((
                 observation.copy(),
-                info["requested_action_index"],
+                info["learning_action_index"],
                 float(reward),
                 next_observation.copy(),
                 float(done),
@@ -679,6 +682,11 @@ def run_rl_experiment(
             "holdout_labels_used_for_post_action_outcomes": True,
             "holdout_labels_used_for_policy_updates": False,
             "holdout_labels_used_for_retrospective_reward_and_metrics": True,
+        },
+        "intervention_assumptions": {
+            "manual_review_is_oracle_adjudication": True,
+            "fraud_step_up_success_rate": FRAUD_STEP_UP_SUCCESS_RATE,
+            "legitimate_step_up_verification_rate": LEGIT_STEP_UP_VERIFICATION_RATE,
         },
         "policies": {
             "tabular_q_learning": policy_detail(

@@ -56,6 +56,7 @@ def test_environment_exposes_no_labels_and_spends_budget_sequentially():
     assert second_info["action"] == "hold"
     assert second_info["requested_action_index"] == 2
     assert second_info["action_index"] == 3
+    assert second_info["learning_action_index"] == 3
     assert second_info["automatic_control"] is True
     assert second_info["intervention_used"] is False
     assert second_info["budget_used"] == 1
@@ -101,6 +102,9 @@ def test_rl_experiment_trains_and_compares_sequential_policies():
     assert result["evaluation_feedback"]["holdout_labels_in_observations"] is False
     assert result["evaluation_feedback"]["holdout_labels_used_for_post_action_outcomes"] is True
     assert result["evaluation_feedback"]["holdout_labels_used_for_policy_updates"] is False
+    assert result["intervention_assumptions"]["manual_review_is_oracle_adjudication"] is True
+    assert result["intervention_assumptions"]["fraud_step_up_success_rate"] == 0.8
+    assert result["intervention_assumptions"]["legitimate_step_up_verification_rate"] == 0.98
     assert result["training"]["fraud_transactions"] > 0
     assert result["training"]["legitimate_transactions"] > 0
     assert result["test"]["transactions"] > 0

@@ -674,6 +674,12 @@ def run_rl_experiment(
             ],
         },
         "labels_used_for_training": True,
+        "evaluation_feedback": {
+            "holdout_labels_in_observations": False,
+            "holdout_labels_used_for_post_action_outcomes": True,
+            "holdout_labels_used_for_policy_updates": False,
+            "holdout_labels_used_for_retrospective_reward_and_metrics": True,
+        },
         "policies": {
             "tabular_q_learning": policy_detail(
                 "tabular_q_learning", q_actions, q_reward, test_budget

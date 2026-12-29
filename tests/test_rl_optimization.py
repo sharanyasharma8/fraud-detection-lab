@@ -98,6 +98,9 @@ def test_rl_experiment_trains_and_compares_sequential_policies():
     assert result["graph"]["labels_used"] is False
     assert result["graph"]["strictly_pre_cutoff"] is True
     assert result["labels_used_for_training"] is True
+    assert result["evaluation_feedback"]["holdout_labels_in_observations"] is False
+    assert result["evaluation_feedback"]["holdout_labels_used_for_post_action_outcomes"] is True
+    assert result["evaluation_feedback"]["holdout_labels_used_for_policy_updates"] is False
     assert result["training"]["fraud_transactions"] > 0
     assert result["training"]["legitimate_transactions"] > 0
     assert result["test"]["transactions"] > 0

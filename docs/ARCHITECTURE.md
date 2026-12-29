@@ -31,7 +31,7 @@
                               Evaluator
                                   ^
                                   |
-                           Evaluation labels
+                 Separate labels for training, simulation and evaluation
 
     Chronological feature window
               |
@@ -85,7 +85,7 @@
 
 ## Boundaries
 
-- Labels are kept in a separate table and are only read by the evaluator.
+- Labels are stored separately from event tables. SQL investigations and the rule engine do not read them; supervised models use labels only from their training windows, while the RL simulator also uses hidden labels to generate simulated rewards and post-action outcomes.
 - SQL investigations and the rule engine do not read evaluation labels.
 - Features use earlier events only. Events at the same timestamp and future events are excluded.
 - The account graph uses relationships from the prior 30 minutes.
@@ -99,9 +99,9 @@
 - The graph-learning experiment builds a separate heterogeneous snapshot of accounts, transactions, devices and payees using only records strictly earlier than its graph cutoff.
 - The graph-model sweep repeats chronological graph/train/test evaluation across multiple generated seeds and reports per-seed metrics plus mean and standard deviation.
 - The GCN ignores edge types, GraphSAGE combines root and mean-neighbor transforms, and the R-GCN uses relation-specific message transformations. The model comparison also includes engineered-feature Logistic Regression and class-weighted Gradient Boosting baselines. Both combine the historical account embedding with point-in-time transaction features. Optional graph ablations remove device, payee or transfer relation edges and matching graph-node aggregate channels while keeping point-in-time transaction features fixed.
-- Graph-learning labels are not used to construct the graph. Training labels come only from the middle time window; test labels are used only for metrics on the final time window.
+- Graph-learning labels are not used to construct the graph. The supervised encoder and RL agents train only on the middle time window. In the held-out RL rollout, labels are excluded from observations and policy updates, but the simulator uses each label after an action to model review/challenge outcomes and resulting account state, as well as retrospective reward and metrics. This is an oracle-style feedback assumption.
 - The graph snapshot remains frozen during supervised training and test scoring. This is not an online graph update.
-- The RL simulator uses training labels only to calculate rewards. Holdout labels are used after greedy policy rollout for metrics and retrospective reward reporting; neither labels nor scenario names are observation features.
+- The RL simulator keeps labels and scenario names out of policy observations. Training labels support supervised GNN learning and simulated RL reward/outcome transitions. Holdout labels do not update policies, but are used after each action to simulate review/challenge outcomes and account-state changes, and for retrospective reward and metrics.
 - Review, step-up and hold consume one unit of a finite episode budget. Spending capacity on one transaction changes the available actions for subsequent transactions.
 - Successful fraud review/hold actions create a simulated account hold, and successful fraud step-up challenges create a mitigated-account state. Follow-up transactions from those accounts are automatically controlled without consuming more review budget.
 - Successful legitimate step-up verification creates a verified-account state. The account-state fields are included in subsequent observations.
@@ -135,4 +135,4 @@ A decision includes the reasons that contributed to the score and the simulated 
 
 The generator and rules are designed together. Use different seeds for development and held-out evaluation, and describe results as a check of the designed scenarios rather than real-world fraud performance. The baseline mule investigation focuses on outgoing activity from mule accounts and does not attempt to identify victims. The evolving-mule scenario is deliberately constructed and is not independent real-world validation.
 
-The graph-learning experiment uses an additional chronological split from one synthetic event stream. The graph is static after its initial cutoff, and accounts that have no representation in that snapshot use a zero graph embedding. Results need to be compared with rules at the same review capacity and should not be interpreted as production performance. Reinforcement learning and sequential investigation-budget optimization are not implemented in this version.
+The graph-learning experiment uses an additional chronological split from one synthetic event stream. The graph is static after its initial cutoff, and accounts that have no representation in that snapshot use a zero graph embedding. Results need to be compared with rules at the same review capacity and should not be interpreted as production performance. The RL component is a simulator-only research experiment; its oracle post-action feedback, account controls and reward weights are assumptions, not calibrated real-world effects.

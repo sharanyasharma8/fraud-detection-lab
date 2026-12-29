@@ -75,7 +75,7 @@ def test_environment_exposes_no_labels_and_spends_budget_sequentially():
 
 
 def test_environment_rejects_non_finite_state_inputs():
-    rows = [{"txn_id": "one", "amount": 1}]
+    rows = [{"txn_id": "one", "user_id": 1, "amount": 1}]
     with pytest.raises(ValueError, match="finite"):
         InvestigationBudgetEnv(rows, {}, [[float("nan")]], budget=1)
 

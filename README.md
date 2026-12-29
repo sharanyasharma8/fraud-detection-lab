@@ -27,6 +27,8 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - An optional Isolation Forest baseline with a chronological train/test split and comparison against the rules.
 - Versioned rule snapshots, including a comparison of the original rules with the coordinated-network rule on evolving mule activity.
 - Customer-friction counts by simulated control, including affected legitimate transactions, users and transaction value.
+- A temporal graph-learning experiment comparing GCN, GraphSAGE and relation-aware R-GCN risk ranking with the existing rule queue.
+- A Gymnasium investigation-budget simulator comparing tabular Q-learning over discretized graph and behavioural signals with DQN over continuous R-GCN embeddings and point-in-time transaction features, both constrained by a finite review budget.
 
 ## Run it
 
@@ -55,7 +57,7 @@ Run the unsupervised anomaly baseline:
     python -m pip install -e ".[ml]"
     python -m fraudlab.cli anomaly --seed 19
 
-The anomaly baseline chooses a timestamp cutoff near the first 40% of transactions and evaluates on later transactions. Events sharing the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower. The model is fitted without fraud labels and its top 50 alerts are compared with the rule-based queue. See [docs/ANOMALY.md](docs/ANOMALY.md) for the measured comparison and its limitations.
+The anomaly baseline chooses a timestamp cutoff near the first 40% of transactions and evaluates on later transactions. Events sharing the cutoff timestamp stay together in the test period, so the actual training fraction can be slightly lower. See [docs/ANOMALY.md](docs/ANOMALY.md) for the measured comparison and its limitations.
 
 Run the supervised model comparison:
 
@@ -64,18 +66,45 @@ Run the supervised model comparison:
 
 This compares Logistic Regression and Gradient Boosting with the v2 rule queue. The models use labels from the training seed only; the separate evaluation seed is held out. See [docs/MODEL_COMPARISON.md](docs/MODEL_COMPARISON.md).
 
+Run the temporal graph-learning experiment:
+
+    python -m pip install -e ".[gnn]"
+    python -m fraudlab.cli gnn --seed 19 --graph-share 0.4 --train-share 0.5 --capacity 50 --epochs 30 --ablations
+
+The experiment builds a label-free graph snapshot from the earliest time window, trains on a later labelled window and evaluates on the final chronological holdout. It compares GCN, GraphSAGE and a relation-aware R-GCN with engineered-feature Logistic Regression, class-weighted Gradient Boosting and the unchanged v2 rule queue at the same review capacity. Optional ablations remove device, payee or transfer relationship edges and their corresponding graph-node aggregate channels, while keeping point-in-time transaction features fixed. Full-test average precision and ROC-AUC complement the fixed-capacity metrics. The graph remains frozen at its cutoff, target events are represented by point-in-time features, and test labels are used only for evaluation. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for the data protocol and limitations.
+
+Run the multi-seed graph-model comparison:
+
+    python -m fraudlab.cli gnn-sweep --seeds 19 23 31 --capacity 50 --epochs 30
+
+This reruns the same chronological protocol independently on each synthetic seed and reports per-seed results plus mean and standard deviation. It reduces reliance on a single generated scenario but does not establish real-world performance.
+
+Run sequential investigation-budget optimization:
+
+    python -m pip install -e ".[rl]"
+    python -m fraudlab.cli rl --seed 19 --budget-fraction 0.05 --gnn-epochs 30 --q-episodes 30 --dqn-episodes 8
+
+The RL experiment first trains an R-GCN on the middle chronological window. The DQN receives frozen account embeddings, graph risk scores and standardized point-in-time transaction features. Tabular Q-learning instead uses discretized graph risk, network component size, pass-through ratio, amount ratio and transaction velocity. Both policies also account for remaining review budget, queue position and prior account-control state. The Gymnasium environment simulates allow, manual review, step-up verification and hold actions. Each explicit intervention consumes one review slot. Manual review is modeled as oracle adjudication, while fraud step-up succeeds at an assumed 80% rate and legitimate verification at 98%. Successful review/hold actions can place an account into a simulated held state, while successful fraud step-up challenges mitigate that account's later activity. Subsequent account controls do not consume additional review slots. These outcome assumptions are exposed in the experiment report and are not calibrated real-world rates. Tabular Q-learning and DQN are compared on the final holdout against GNN top-K review and the existing rules at the same budget. Training labels drive GNN and policy learning. During the greedy holdout rollout, labels stay out of observations and no policy updates occur, but the simulator uses each label after an action to model review or challenge outcomes and resulting account state. This is an oracle-style post-action feedback assumption, not a production capability. See [docs/GRAPH_LEARNING.md](docs/GRAPH_LEARNING.md) for reward assumptions and limitations.
+
+Run the external Elliptic++ temporal graph benchmark:
+
+    python -m pip install -e ".[gnn]"
+    python -m fraudlab.cli elliptic --train-end-step 34 --capacity 200 --epochs 30
+
+Download the official `txs_features.csv`, `txs_classes.csv` and `txs_edgelist.csv` files from the [Elliptic++ repository](https://github.com/git-disl/EllipticPlusPlus) and place them in `data/ellipticplusplus/`. The benchmark uses local transaction features only, fits preprocessing on the training history and passes graph messages strictly from earlier time steps to later ones. It compares GCN, GraphSAGE and R-GCN with local-feature Logistic Regression using the time-step 1–34 / 35–49 split. Elliptic++ is a Bitcoin blockchain dataset, not a customer-payment dataset; interpret its results separately. See [docs/ELLIPTIC_BENCHMARK.md](docs/ELLIPTIC_BENCHMARK.md).
+
 Compare the rule versions:
 
     python -m fraudlab.cli rules --seed 19
 
 This evaluates v1 and v2 on the same baseline and evolving-mule datasets. See [docs/RULE_VERSIONS.md](docs/RULE_VERSIONS.md).
 
-Run the tests:
+Run the full test suite, including graph-learning tests:
 
-    python -m pip install -e ".[dev,ml]"
+    python -m pip install -e ".[dev,ml,gnn,rl]"
     pytest
 
-Use a different development seed when inspecting or changing rule weights. Report results only from a separate held-out seed. The CLI evaluates the seed passed through --eval-seed; it does not automatically tune thresholds.
+Use a development seed to inspect rules and a different held-out seed for reported metrics. The CLI evaluates the seed passed through --eval-seed; it does not automatically tune thresholds.
 
 ## Architecture
 
@@ -159,6 +188,10 @@ fraudlab/adapters.py maps finalized payment, capture, UPI transfer, bill payment
       features.py
       network.py
       anomaly.py
+      graph_learning.py
+      graph_sweep.py
+      rl_optimization.py
+      elliptic_benchmark.py
       model_comparison.py
       rule_comparison.py
       generator.py

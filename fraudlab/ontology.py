@@ -182,11 +182,9 @@ def semantic_report(graph, *, include_inference: bool = False):
     fraud = Namespace(BASE_IRI)
     conforms, _, report_text = validate_knowledge_graph(graph)
     query = (ASSET_DIR / "queries.sparql").read_text(encoding="utf-8")
-    sections = query.split("\n# ")
-    shared_query = sections[0].replace(
-        "# Accounts that use at least one device also used by another account.\n", ""
-    )
-    transfer_query = sections[1]
+    first_query, second_query = query.split("\n\n# Multi-hop transfer paths.", 1)
+    shared_query = first_query[first_query.index("PREFIX"):]
+    transfer_query = "PREFIX" + second_query.split("PREFIX", 1)[1]
     shared = run_sparql(graph, shared_query)
     transfer_paths = run_sparql(graph, transfer_query)
     result = {

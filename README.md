@@ -28,6 +28,10 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Versioned rule snapshots, including a comparison of the original rules with the coordinated-network rule on evolving mule activity.
 - Customer-friction counts by simulated control, including affected legitimate transactions, users and transaction value.
 
+## Formal fraud ontology
+
+The account relationship graph can also be exported as RDF, validated with SHACL, queried with SPARQL and expanded with OWL 2 RL inference. See [the ontology and mapping documentation](docs/ONTOLOGY.md).
+
 ## Run it
 
 Python 3.10 or newer is required.
@@ -69,6 +73,13 @@ Compare the rule versions:
     python -m fraudlab.cli rules --seed 19
 
 This evaluates v1 and v2 on the same baseline and evolving-mule datasets. See [docs/RULE_VERSIONS.md](docs/RULE_VERSIONS.md).
+
+Export and validate the semantic knowledge graph:
+
+    python -m pip install -e ".[semantic]"
+    python -m fraudlab.cli ontology --seed 19 --users 500 --output reports/fraud_knowledge_graph.ttl --infer
+
+See [docs/ONTOLOGY.md](docs/ONTOLOGY.md) for the ontology, vocabulary, constraints, queries and evaluation boundaries.
 
 Run the tests:
 

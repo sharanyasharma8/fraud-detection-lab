@@ -6,16 +6,16 @@ it does not replace the Python rule engine or SQLite event store.
 
 ## Standards included
 
-- OWL 2 vocabulary in \`ontology/fraud-ontology.ttl\`: Account, Device, Payee,
+- OWL 2 vocabulary in \`fraudlab/ontology/fraud-ontology.ttl\`: Account, Device, Payee,
   Transaction, Referral and LoginEvent classes, typed properties, inverse
   relationships, property hierarchies and disjoint entity classes.
-- SKOS concept scheme in \`ontology/fraud-patterns.skos.ttl\`: controlled labels
+- SKOS concept scheme in \`fraudlab/ontology/fraud-patterns.skos.ttl\`: controlled labels
   and definitions for account takeover, mule networks, reversal abuse, referral
   farming and new-payee bursts.
-- SHACL constraints in \`ontology/fraud-shapes.ttl\`: account, device, payee and
+- SHACL constraints in \`fraudlab/ontology/fraud-shapes.ttl\`: account, device, payee and
   transaction identifiers, positive transaction amounts, timestamps and
   transaction ownership.
-- SPARQL queries in \`ontology/queries.sparql\`: shared-device relationships and
+- SPARQL queries in \`fraudlab/ontology/queries.sparql\`: shared-device relationships and
   multi-hop account transfer paths.
 - OWL 2 RL inference through \`owlrl\` and RDF serialization/query execution
   through RDFLib.

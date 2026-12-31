@@ -47,6 +47,24 @@ The report includes the number of accounts and transactions, graph triples,
 shared-device pairs, multi-hop transfer pairs and, when \`--infer\` is enabled,
 the number of inferred triples and inverse-device relationships.
 
+## Relational-to-RDF mapping
+
+The exporter maps the existing SQLite event tables into ontology entities:
+
+| Source table / column | RDF entity or property |
+|---|---|
+| users.user_id | fraud:Account / fraud:accountId |
+| auth_events.user_id, device_id | fraud:LoginEvent / fraud:actorAccount / fraud:usesDevice |
+| beneficiaries.user_id, payee_key | fraud:addedPayee / fraud:Payee |
+| transactions.txn_id, amount, ts, txn_type | fraud:Transaction / fraud:transactionId / fraud:amount / fraud:occurredAt / fraud:transactionType |
+| transactions.user_id | fraud:initiatedBy |
+| transactions.counterparty_user_id | fraud:transfersToAccount / fraud:transfersTo |
+| referrals.referrer_user_id, referred_user_id | fraud:Referral / fraud:referrer / fraud:referredAccount |
+
+The mapping is implemented in `fraudlab/ontology.py`; the table above is its
+human-readable contract. Login events use `fraud:actorAccount` so OWL domain
+inference does not classify them as financial transactions.
+
 ## Data boundaries
 
 The graph is built only from operational-style synthetic entities and events:

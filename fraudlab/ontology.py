@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-ASSET_DIR = Path(__file__).resolve().parents[1] / "ontology"
+ASSET_DIR = Path(__file__).resolve().parent / "ontology"
 BASE_IRI = "https://w3id.org/fraudlab/ontology#"
 
 

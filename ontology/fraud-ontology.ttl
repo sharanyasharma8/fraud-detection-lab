@@ -44,6 +44,8 @@ fraud:addedPayee a owl:ObjectProperty ;
 fraud:initiatedBy a owl:ObjectProperty ;
     rdfs:domain fraud:Transaction ; rdfs:range fraud:Account ;
     owl:inverseOf fraud:initiatesTransaction .
+fraud:actorAccount a owl:ObjectProperty ;
+    rdfs:domain fraud:LoginEvent ; rdfs:range fraud:Account .
 fraud:initiatesTransaction a owl:ObjectProperty ;
     rdfs:domain fraud:Account ; rdfs:range fraud:Transaction .
 fraud:transfersToAccount a owl:ObjectProperty ;
@@ -68,3 +70,4 @@ fraud:referredAccount a owl:ObjectProperty ;
 fraud:Account owl:disjointWith fraud:Device, fraud:Payee, fraud:Transaction .
 fraud:Device owl:disjointWith fraud:Payee, fraud:Transaction .
 fraud:Payee owl:disjointWith fraud:Transaction .
+fraud:LoginEvent owl:disjointWith fraud:Transaction .

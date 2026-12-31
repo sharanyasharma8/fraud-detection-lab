@@ -101,7 +101,7 @@ def build_knowledge_graph(data: dict[str, Any]):
                 graph.add((user, fraud.usesDevice, device))
         event = fraud[f"login-event/{row['user_id']}/{row['ts']}/{index}"]
         graph.add((event, RDF.type, fraud.LoginEvent))
-        graph.add((event, fraud.initiatedBy, user))
+        graph.add((event, fraud.actorAccount, user))
         graph.add((event, fraud.occurredAt, Literal(int(row["ts"]), datatype=XSD.integer)))
         graph.add((event, fraud.eventType, Literal(str(row["event_type"]), datatype=XSD.string)))
 

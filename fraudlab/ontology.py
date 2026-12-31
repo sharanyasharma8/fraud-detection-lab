@@ -154,7 +154,7 @@ def validate_knowledge_graph(graph):
         data_graph=graph,
         shacl_graph=shapes,
         ont_graph=ontology,
-        inference="owlrl",
+        inference="none",
         abort_on_first=False,
         allow_warnings=False,
         meta_shacl=True,

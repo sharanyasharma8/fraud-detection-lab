@@ -38,7 +38,7 @@ jobs:
       - run: python -m fraudlab.cli models --train-seed 7 --test-seed 23
       - run: python -m fraudlab.cli models --train-seed 7 --test-seed 19 --evolving-mules
       - run: python -m fraudlab.cli rules --seed 19
-      - run: python -m fraudlab.cli ontology --seed 19 --users 300 --output artifacts/fraud-knowledge-graph.ttl --infer
+      - run: python -m fraudlab.cli ontology --seed 19 --users 300 --output artifacts/fraud-knowledge-graph.ttl
       - uses: actions/upload-artifact@v4
         with:
           name: fraud-knowledge-graph

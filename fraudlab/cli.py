@@ -91,6 +91,24 @@ def run_rules(seed, user_count, capacity):
     return result
 
 
+
+def run_ontology(seed, user_count, evolving_mules, output_path, include_inference):
+    from fraudlab.ontology import build_and_report
+
+    data = make_dataset(seed, user_count, evolving_mules)
+    report = build_and_report(
+        data,
+        output_path,
+        include_inference=include_inference,
+    )
+    report["seed"] = seed
+    report["user_count"] = user_count
+    report["evolving_mules"] = evolving_mules
+    report["output"] = output_path
+    print(json.dumps(report, indent=2))
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run the fraud detection lab")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -128,6 +146,15 @@ def main():
     rule_parser.add_argument("--users", type=int, default=500)
     rule_parser.add_argument("--capacity", type=int, default=50)
 
+    ontology_parser = commands.add_parser(
+        "ontology", help="Export and validate the RDF/OWL account activity graph"
+    )
+    ontology_parser.add_argument("--seed", type=int, default=19)
+    ontology_parser.add_argument("--users", type=int, default=500)
+    ontology_parser.add_argument("--evolving-mules", action="store_true")
+    ontology_parser.add_argument("--output", default="reports/fraud_knowledge_graph.ttl")
+    ontology_parser.add_argument("--infer", action="store_true")
+
     args = parser.parse_args()
 
     if args.command == "anomaly":
@@ -142,6 +169,10 @@ def main():
         )
     elif args.command == "rules":
         run_rules(args.seed, args.users, args.capacity)
+    elif args.command == "ontology":
+        run_ontology(
+            args.seed, args.users, args.evolving_mules, args.output, args.infer,
+        )
     elif args.command == "run":
         run(
             args.seed, args.eval_seed, args.db, args.report,

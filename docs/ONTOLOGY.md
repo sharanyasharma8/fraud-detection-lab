@@ -43,9 +43,7 @@ validates the generated graph with SHACL before writing Turtle. A validation
 failure returns a non-zero exit status and does not produce a successful
 validation report.
 
-The report includes the number of accounts and transactions, graph triples,
-shared-device pairs, multi-hop transfer pairs and, when `--infer` is enabled,
-the number of inferred triples and inverse-device relationships.
+SHACL validates asserted entity types and required properties. The optional `--infer` flag then runs a separate OWL 2 RL closure and reports inferred triple and inverse-device counts. Keeping the two passes separate avoids running the reasoner twice.
 
 ## Relational-to-RDF mapping
 

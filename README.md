@@ -28,6 +28,10 @@ The project studies suspicious behaviour across payments, UPI transfers, card bi
 - Versioned rule snapshots, including a comparison of the original rules with the coordinated-network rule on evolving mule activity.
 - Customer-friction counts by simulated control, including affected legitimate transactions, users and transaction value.
 
+## Formal fraud ontology
+
+The account relationship graph can also be exported as RDF, validated with SHACL, queried with SPARQL and expanded with OWL 2 RL inference. See [the ontology and mapping documentation](docs/ONTOLOGY.md).
+
 ## Run it
 
 Python 3.10 or newer is required.

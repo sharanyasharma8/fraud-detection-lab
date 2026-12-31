@@ -17,6 +17,9 @@ semantic = ["rdflib>=7.6,<8", "pyshacl>=0.30,<1", "owlrl>=7,<8"]
 [tool.setuptools]
 packages = ["fraudlab"]
 
+[tool.setuptools.package-data]
+fraudlab = ["ontology/*.ttl", "ontology/*.sparql"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

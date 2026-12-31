@@ -70,6 +70,13 @@ Compare the rule versions:
 
 This evaluates v1 and v2 on the same baseline and evolving-mule datasets. See [docs/RULE_VERSIONS.md](docs/RULE_VERSIONS.md).
 
+Export and validate the semantic knowledge graph:
+
+    python -m pip install -e ".[semantic]"
+    python -m fraudlab.cli ontology --seed 19 --users 500 --output reports/fraud_knowledge_graph.ttl --infer
+
+See [docs/ONTOLOGY.md](docs/ONTOLOGY.md) for the ontology, vocabulary, constraints, queries and evaluation boundaries.
+
 Run the tests:
 
     python -m pip install -e ".[dev,ml]"

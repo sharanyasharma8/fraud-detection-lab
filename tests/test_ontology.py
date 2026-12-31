@@ -69,6 +69,18 @@ def test_shacl_rejects_a_non_positive_transaction_amount():
     assert not conforms
 
 
+def test_login_events_are_not_inferred_as_transactions():
+    from rdflib import Namespace
+    from rdflib.namespace import RDF
+
+    graph = build_knowledge_graph(minimal_data())
+    inferred = infer_knowledge_graph(graph)
+    fraud = Namespace(BASE_IRI)
+
+    assert (fraud["login-event/1/10/0"], RDF.type, fraud.LoginEvent) in inferred
+    assert (fraud["login-event/1/10/0"], RDF.type, fraud.Transaction) not in inferred
+
+
 def test_owlrl_infers_inverse_device_relationship():
     from rdflib import Namespace
 
